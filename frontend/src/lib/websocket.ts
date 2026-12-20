@@ -43,14 +43,16 @@ export interface WsMessage {
   history?: UpdateEvent[]
 }
 
-function useReconnectingSocket(getPath: () => string, onMessage: WsMessageHandler, enabled = true) {
+function useReconnectingSocket(getPath: () => string, onMessage: WsMessageHandler, enabled = true, onOpen?: (socket: WebSocket) => void) {
   const socketRef = useRef<WebSocket | null>(null)
   const getPathRef = useRef(getPath)
   const onMessageRef = useRef(onMessage)
+  const onOpenRef = useRef(onOpen)
 
   useEffect(() => {
     getPathRef.current = getPath
     onMessageRef.current = onMessage
+    onOpenRef.current = onOpen
   })
 
   useEffect(() => {
@@ -64,6 +66,7 @@ function useReconnectingSocket(getPath: () => string, onMessage: WsMessageHandle
       socketRef.current = socket
 
       socket.onopen = () => {
+        onOpenRef.current?.(socket)
         pingInterval = setInterval(() => {
           if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping' }))
         }, PING_INTERVAL_MS)
@@ -102,7 +105,15 @@ function useReconnectingSocket(getPath: () => string, onMessage: WsMessageHandle
 
 export function useWebSocket(onMessage: WsMessageHandler) {
   const currentFileRef = useRef('error.log')
-  const socketRef = useReconnectingSocket(() => `/ws/log?file=${currentFileRef.current}`, onMessage)
+  const filterRef = useRef('')
+  const socketRef = useReconnectingSocket(
+    () => `/ws/log?file=${currentFileRef.current}`,
+    onMessage,
+    true,
+    (socket) => {
+      if (filterRef.current) socket.send(JSON.stringify({ type: 'filter', query: filterRef.current }))
+    }
+  )
 
   const send = useCallback(
     (data: object) => {
@@ -123,6 +134,7 @@ export function useWebSocket(onMessage: WsMessageHandler) {
 
   const applyFilter = useCallback(
     (filter: string) => {
+      filterRef.current = filter.trim()
       if (!filter.trim()) {
         send({ type: 'reload' })
       } else {
@@ -133,7 +145,13 @@ export function useWebSocket(onMessage: WsMessageHandler) {
   )
 
   const clearLog = useCallback(() => send({ type: 'clear' }), [send])
-  const reload = useCallback((filter?: string) => send({ type: 'reload', query: filter ?? '' }), [send])
+  const reload = useCallback(
+    (filter?: string) => {
+      filterRef.current = filter?.trim() ?? ''
+      send({ type: 'reload', query: filter ?? '' })
+    },
+    [send]
+  )
 
   return { switchFile, applyFilter, clearLog, reload }
 }

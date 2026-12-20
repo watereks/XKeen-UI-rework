@@ -527,9 +527,9 @@ export const DnsPanel = memo(function DnsPanel({ active }: { active: boolean }) 
 
         const mihomoMessage = mihomoError instanceof Error ? mihomoError.message : String(mihomoError)
         if (!rollbackResult.success) {
-          throw new Error(`${mihomoMessage}. Не удалось откатить config.yaml: ${rollbackResult.error}`)
+          throw new Error(`${mihomoMessage}. Не удалось откатить config.yaml: ${rollbackResult.error}`, { cause: mihomoError })
         }
-        throw new Error(mihomoMessage)
+        throw new Error(mihomoMessage, { cause: mihomoError })
       }
 
       await refreshConfigs()

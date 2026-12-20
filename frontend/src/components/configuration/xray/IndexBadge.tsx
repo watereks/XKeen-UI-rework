@@ -13,7 +13,7 @@ export function IndexBadge({ index, className }: IndexBadgeProps) {
   return (
     <span
       className={cn(
-        'mr-1 flex size-6 shrink-0 items-center justify-center rounded-full border border-blue-500/20 bg-blue-500/10 pt-px text-[11px] leading-none font-medium text-blue-400 select-none',
+        'border-border bg-muted text-foreground mr-1 flex size-6 shrink-0 items-center justify-center rounded-full border pt-px text-[11px] leading-none font-medium select-none',
         className
       )}
     >

@@ -78,11 +78,11 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ]
 const BADGE_TONES = {
-  blue: 'bg-blue-500/10! text-blue-400!',
-  green: 'bg-green-500/10! text-green-400!',
-  emerald: 'bg-emerald-500/10! text-emerald-400!',
-  orange: 'bg-orange-500/10! text-orange-400!',
-  muted: 'bg-white/5! text-white/40!',
+  blue: 'bg-accent! text-foreground!',
+  green: 'bg-green-500/10! text-green-600! dark:text-green-400!',
+  emerald: 'bg-emerald-500/10! text-emerald-600! dark:text-emerald-400!',
+  orange: 'bg-orange-500/10! text-orange-600! dark:text-orange-400!',
+  muted: 'bg-muted! text-muted-foreground!',
 }
 const VEHICLE_TONES: Record<string, keyof typeof BADGE_TONES> = { HTTP: 'green', FILE: 'orange' }
 
@@ -184,7 +184,7 @@ function ProviderBadge({ tone = 'blue', children }: { tone?: BadgeTone; children
 
 function ActionButton({ busy, icon, ...props }: ComponentProps<typeof Button> & { busy: boolean; icon: ReactNode }) {
   return (
-    <Button variant="ghost" size="icon-xs" className="hover:bg-transparent! hover:text-blue-400" {...props}>
+    <Button variant="ghost" size="icon-xs" className="hover:text-foreground hover:bg-transparent!" {...props}>
       {busy ? <Spinner className="size-4" /> : icon}
     </Button>
   )
@@ -207,7 +207,7 @@ function UpdatedCell({ provider }: { provider: Provider }) {
   return (
     <TableCell className="tabular-nums">
       {isNeverUpdated(updatedAt) ? (
-        <span className="text-red-400">Не обновлялось</span>
+        <span className="text-red-600 dark:text-red-400">Не обновлялось</span>
       ) : (
         <span title={parseDate(updatedAt) ? formatDateTime(updatedAt) : undefined}>{formatRelativeTime(updatedAt)}</span>
       )}
@@ -276,7 +276,7 @@ function CardRowAction({
           <Button
             variant="ghost"
             size="icon-xs"
-            className={cn('hover:bg-transparent! hover:text-blue-400 [&_svg]:size-4!', className)}
+            className={cn('hover:text-foreground hover:bg-transparent! [&_svg]:size-4!', className)}
             aria-label={label}
             {...props}
           >
@@ -474,7 +474,7 @@ export function ProvidersModal({ open, kind, clashApiPort, clashApiSecret, clash
   const isProxies = kind === 'proxies'
 
   return (
-    <TooltipProvider delayDuration={500} skipDelayDuration={0}>
+    <TooltipProvider delayDuration={500}>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           initialFocus={false}
@@ -515,7 +515,7 @@ export function ProvidersModal({ open, kind, clashApiPort, clashApiSecret, clash
                         <InputGroupButton
                           aria-label="Учитывать регистр"
                           aria-pressed={caseSensitive}
-                          className="hover:bg-transparent! active:translate-y-0 aria-pressed:text-blue-400 aria-pressed:hover:text-blue-400"
+                          className="aria-pressed:text-foreground aria-pressed:hover:text-foreground hover:bg-transparent! active:translate-y-0"
                           onClick={() => setCaseSensitive((previous) => !previous)}
                         >
                           <IconLetterCase />
@@ -635,7 +635,11 @@ export function ProvidersModal({ open, kind, clashApiPort, clashApiSecret, clash
                                           ? 'Не обновлялось'
                                           : formatRelativeTime(provider.updatedAt)
                                     }
-                                    title={isUpdatable(provider) && parseDate(provider.updatedAt) ? formatDateTime(provider.updatedAt) : undefined}
+                                    title={
+                                      isUpdatable(provider) && parseDate(provider.updatedAt)
+                                        ? formatDateTime(provider.updatedAt)
+                                        : undefined
+                                    }
                                     className={cn(neverUpdated && 'text-destructive')}
                                   />
                                 </dl>
@@ -691,7 +695,7 @@ export function ProvidersModal({ open, kind, clashApiPort, clashApiSecret, clash
                       render={
                         <InputGroupButton
                           aria-pressed={caseSensitive}
-                          className="hover:bg-transparent! active:translate-y-0 aria-pressed:text-blue-400 aria-pressed:hover:text-blue-400"
+                          className="aria-pressed:text-foreground aria-pressed:hover:text-foreground hover:bg-transparent! active:translate-y-0"
                           onClick={() => setCaseSensitive((previous) => !previous)}
                         >
                           <IconLetterCase size={16} />

@@ -25,7 +25,14 @@ interface ShineBorderProps extends React.HTMLAttributes<HTMLDivElement> {
  *
  * An animated background border effect component with configurable properties.
  */
-export function ShineBorder({ borderWidth = 1, duration = 14, shineColor = '#000000', className, style, ...props }: ShineBorderProps) {
+export function ShineBorder({
+  borderWidth = 1,
+  duration = 14,
+  shineColor = 'var(--foreground)',
+  className,
+  style,
+  ...props
+}: ShineBorderProps) {
   const colors = Array.isArray(shineColor) ? shineColor : [shineColor]
   return (
     <div

@@ -2812,7 +2812,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xkeen-ui"
+name = "xkeen-ui-rework"
 version = "0.0.0"
 dependencies = [
  "argon2",

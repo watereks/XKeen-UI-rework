@@ -90,7 +90,11 @@ import { DISPLAY_EVENT, readSelectorDisplay, SelectorDisplaySettings } from './m
 import { Kbd } from '../ui/kbd'
 const CodeMirrorEditorLazy = lazyLoad(() => import('./CodeMirror'), 'CodeMirrorEditor')
 
-const BackupsModalContainer = memo(function BackupsModalContainer({ onRefreshConfigs }: { onRefreshConfigs: () => Promise<unknown> }) {
+const BackupsModalContainer = memo(function BackupsModalContainer({
+  onRefreshConfigs,
+}: {
+  onRefreshConfigs: (preserveDrafts?: boolean) => Promise<unknown>
+}) {
   const { modals, dispatch } = useModalContext()
   const mounted = useLazyMount(modals.showBackupsModal)
   const handleOpenChange = useCallback(
@@ -137,7 +141,7 @@ interface Props {
   onOpenGeoExplorer: () => void
   onOpenRouteTest: () => void
   onOpenBackups: () => void
-  onRefreshConfigs: () => Promise<Config[]>
+  onRefreshConfigs: (preserveDrafts?: boolean) => Promise<Config[]>
   onPanelChange?: (panel: PanelTab) => void
   editorRef: React.RefObject<CodeMirrorRef | null>
   configActionsRef: React.RefObject<{ switchTab: (index: number) => void; getActiveIndex: () => number; openConfig: () => void }>
@@ -150,7 +154,7 @@ interface ConfigTabProps {
   isPanelVisible: boolean
   subscriptionId?: string
   showToast: (msg: string, type?: 'success' | 'error') => void
-  onRefreshConfigs: () => Promise<Config[]>
+  onRefreshConfigs: (preserveDrafts?: boolean) => Promise<Config[]>
   withContextMenu?: boolean
   onHideFile?: (file: string) => void
   onOpenHistory: (file: string) => void
@@ -206,6 +210,26 @@ function ConfigTab({
     () => (isCoreMihomo && isMainMihomoConfig && !isXkeenFile(config.file) ? getMihomoSections(config.content) : []),
     [isCoreMihomo, isMainMihomoConfig, config.file, config.content]
   )
+  const closeSectionMenuSoon = () => {
+    if (!isPanelVisible) {
+      if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
+      sectionMenuCloseTimerRef.current = null
+      sectionHoverSessionRef.current = false
+      setSectionMenuOpen(false)
+      return
+    }
+    if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
+    sectionMenuCloseTimerRef.current = setTimeout(() => {
+      sectionHoverSessionRef.current = false
+      setSectionMenuOpen(false)
+    }, 500)
+  }
+  const keepSectionMenuOpen = () => {
+    if (!isPanelVisible) return
+    if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
+    sectionMenuCloseTimerRef.current = null
+    setSectionMenuOpen(true)
+  }
   const tabsTrigger = (
     <TabsTrigger
       ref={setTabTriggerRef}
@@ -250,26 +274,6 @@ function ConfigTab({
     </TabsTrigger>
   )
 
-  const closeSectionMenuSoon = () => {
-    if (!isPanelVisible) {
-      if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
-      sectionMenuCloseTimerRef.current = null
-      sectionHoverSessionRef.current = false
-      setSectionMenuOpen(false)
-      return
-    }
-    if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
-    sectionMenuCloseTimerRef.current = setTimeout(() => {
-      sectionHoverSessionRef.current = false
-      setSectionMenuOpen(false)
-    }, 500)
-  }
-  const keepSectionMenuOpen = () => {
-    if (!isPanelVisible) return
-    if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
-    sectionMenuCloseTimerRef.current = null
-    setSectionMenuOpen(true)
-  }
   useEffect(
     () => () => {
       if (sectionMenuCloseTimerRef.current) clearTimeout(sectionMenuCloseTimerRef.current)
@@ -436,7 +440,7 @@ function ConfigTab({
             size="icon-xs"
             aria-label="Обновить подписку"
             disabled={refreshingSubscription || config.isDirty}
-            className="absolute inset-y-0 right-0.5 z-10 my-auto hover:bg-transparent! hover:text-blue-400 active:translate-y-0"
+            className="hover:text-foreground absolute inset-y-0 right-0.5 z-10 my-auto hover:bg-transparent! active:translate-y-0"
             onClick={(event) => {
               event.stopPropagation()
               void refreshSubscription()
@@ -905,16 +909,27 @@ export function ConfigPanel({
   const changeMode = useCallback(
     async (newMode: ClashMode) => {
       if (newMode === mode || (!activeClashApiPort && !activeClashApiUnix)) return
+      const prevMode = mode
       setMode(newMode)
-      await clashFetch(activeClashApiPort ?? '', 'configs', {
-        method: 'PATCH',
+      try {
+        await clashFetch(activeClashApiPort ?? '', 'configs', {
+          method: 'PATCH',
+          secret: clashApiSecret,
+          unix: activeClashApiUnix,
+          body: { mode: newMode },
+        })
+      } catch (e) {
+        setMode(prevMode)
+        showToast(e instanceof Error ? e.message : 'Не удалось сменить режим', 'error')
+        return
+      }
+      await clashFetch(activeClashApiPort ?? '', 'connections', {
+        method: 'DELETE',
         secret: clashApiSecret,
         unix: activeClashApiUnix,
-        body: { mode: newMode },
-      })
-      await clashFetch(activeClashApiPort ?? '', 'connections', { method: 'DELETE', secret: clashApiSecret, unix: activeClashApiUnix })
+      }).catch((e) => showToast(e instanceof Error ? e.message : 'Не удалось закрыть соединения', 'error'))
     },
-    [activeClashApiPort, clashApiSecret, activeClashApiUnix, mode]
+    [activeClashApiPort, clashApiSecret, activeClashApiUnix, mode, showToast]
   )
 
   const activeConfig = configs[activeConfigIndex]
@@ -1009,36 +1024,39 @@ export function ConfigPanel({
 
   const handleProvidersModalOpenChange = useCallback((open: boolean) => setIsProvidersModalOpen(open), [])
 
-  const refreshConfigsAndEditor = useCallback(async () => {
-    const currentCfg = configsRef.current[activeIndexRef.current]
-    if (currentCfg) saveViewState(currentCfg.file, currentCfg.isDirty)
+  const refreshConfigsAndEditor = useCallback(
+    async (preserveDrafts = true) => {
+      const currentCfg = configsRef.current[activeIndexRef.current]
+      if (currentCfg) saveViewState(currentCfg.file, currentCfg.isDirty)
 
-    const targetFile = currentCfg?.file ?? activeConfigFile
-    const previousConfigs = configsRef.current
-    const nextConfigs = await onRefreshConfigs()
-    const target = nextConfigs.find((config) => config.file === targetFile)
-    const neighborFile = findNeighborFile(
-      previousConfigs,
-      targetFile,
-      (file) => !hiddenConfigFiles.includes(file) && nextConfigs.some((config) => config.file === file)
-    )
-    const nextConfig =
-      target && !hiddenConfigFiles.includes(target.file)
-        ? target
-        : (nextConfigs.find((config) => config.file === neighborFile) ??
-          nextConfigs.find((config) => !hiddenConfigFiles.includes(config.file)) ??
-          nextConfigs[0])
+      const targetFile = currentCfg?.file ?? activeConfigFile
+      const previousConfigs = configsRef.current
+      const nextConfigs = await onRefreshConfigs(preserveDrafts)
+      const target = nextConfigs.find((config) => config.file === targetFile)
+      const neighborFile = findNeighborFile(
+        previousConfigs,
+        targetFile,
+        (file) => !hiddenConfigFiles.includes(file) && nextConfigs.some((config) => config.file === file)
+      )
+      const nextConfig =
+        target && !hiddenConfigFiles.includes(target.file)
+          ? target
+          : (nextConfigs.find((config) => config.file === neighborFile) ??
+            nextConfigs.find((config) => !hiddenConfigFiles.includes(config.file)) ??
+            nextConfigs[0])
 
-    if (nextConfig) {
-      if (nextConfig.file !== activeConfigFile) {
-        setActiveConfigFile(nextConfig.file)
-        localStorage.setItem('lastSelectedTab', nextConfig.file)
+      if (nextConfig) {
+        if (nextConfig.file !== activeConfigFile) {
+          setActiveConfigFile(nextConfig.file)
+          localStorage.setItem('lastSelectedTab', nextConfig.file)
+        }
+        loadConfigIntoEditor(nextConfig)
       }
-      loadConfigIntoEditor(nextConfig)
-    }
 
-    return nextConfigs
-  }, [activeConfigFile, hiddenConfigFiles, loadConfigIntoEditor, onRefreshConfigs, saveViewState])
+      return nextConfigs
+    },
+    [activeConfigFile, hiddenConfigFiles, loadConfigIntoEditor, onRefreshConfigs, saveViewState]
+  )
 
   const switchTab = useCallback(
     (index: number) => {
@@ -1467,10 +1485,10 @@ export function ConfigPanel({
   const isServicePending = serviceStatus === 'pending' || serviceStatus === 'loading'
   const hasUpdate = isOutdatedCore || isOutdatedUI
   const statusTabTone = isRunning
-    ? 'text-emerald-500! dark:text-emerald-400! data-active:text-emerald-400!'
+    ? 'text-emerald-600! dark:text-emerald-400! data-active:text-emerald-600! dark:data-active:text-emerald-400!'
     : isServicePending
-      ? 'text-amber-500! dark:text-amber-400! data-active:text-amber-400!'
-      : 'text-red-500! dark:text-red-400! data-active:text-red-400!'
+      ? 'text-amber-600! dark:text-amber-400! data-active:text-amber-600! dark:data-active:text-amber-400!'
+      : 'text-red-600! dark:text-red-400! data-active:text-red-600! dark:data-active:text-red-400!'
 
   // The ::before slightly extends the bar's touch surface: a tap that just misses the pill
   // would otherwise fall through to the panel behind and select its text on mobile.
@@ -1508,7 +1526,7 @@ export function ConfigPanel({
             setNavCollapsed(false)
           }}
           className={cn(
-            'absolute inset-0 z-30 flex touch-manipulation items-center justify-center rounded-full text-[#0085F5] transition-opacity ease-out focus:outline-none dark:text-[#3399FF]',
+            'text-foreground absolute inset-0 z-30 flex touch-manipulation items-center justify-center rounded-full transition-opacity ease-out focus:outline-none',
             isNavCollapsed ? 'opacity-100 delay-100 duration-200' : 'pointer-events-none opacity-0 duration-75'
           )}
         >
@@ -1542,7 +1560,7 @@ export function ConfigPanel({
                 className={cn(
                   'pointer-events-none absolute inset-y-0 left-0 rounded-full transition-[left,background-color] duration-300 ease-out motion-reduce:transition-none',
                   currentPanel !== 'log'
-                    ? 'bg-[#0085F5]/10'
+                    ? 'bg-foreground/10'
                     : isRunning
                       ? 'bg-emerald-500/10'
                       : isServicePending
@@ -1570,10 +1588,10 @@ export function ConfigPanel({
                     if (!disabled) pressNavTab(value)
                   }}
                   className={cn(
-                    'relative h-auto! min-w-0 flex-col gap-0.75 rounded-full border-0! py-1.5 text-[10px] font-medium tracking-wide text-black! shadow-none! transition-none select-none [-webkit-touch-callout:none] after:hidden focus:outline-none! data-active:border-transparent! data-active:bg-transparent! data-[state=active]:border-transparent! data-[state=active]:bg-transparent! dark:text-white!',
+                    'text-foreground! relative h-auto! min-w-0 flex-col gap-0.75 rounded-full border-0! py-1.5 text-[10px] font-medium tracking-wide shadow-none! transition-none select-none [-webkit-touch-callout:none] after:hidden focus:outline-none! data-active:border-transparent! data-active:bg-transparent! data-[state=active]:border-transparent! data-[state=active]:bg-transparent! dark:text-white!',
                     compactNav ? (liquidGlass ? 'flex-none px-5' : 'w-24 flex-none px-2') : 'flex-1 px-0 max-[359px]:text-[9px]',
                     navKeyboardFocus ? 'focus-visible:ring-ring focus-visible:ring-2' : 'focus:ring-0! focus-visible:ring-0!',
-                    isStatus ? statusTabTone : 'data-active:text-[#0085F5]! dark:data-active:text-[#3399FF]!'
+                    isStatus ? statusTabTone : 'data-active:text-foreground!'
                   )}
                 >
                   {isSelected && liquidGlass && (
@@ -1588,7 +1606,7 @@ export function ConfigPanel({
                             : isServicePending
                               ? 'bg-amber-500/20'
                               : 'bg-red-500/20'
-                          : 'bg-[#0085F5]/20'
+                          : 'bg-foreground/10'
                       )}
                     />
                   )}
@@ -1599,13 +1617,13 @@ export function ConfigPanel({
                         <span
                           className={cn(
                             'absolute inline-flex size-full animate-ping rounded-full opacity-75',
-                            isMihomo && selectorsStatusBar ? 'bg-emerald-400' : 'bg-blue-400'
+                            isMihomo && selectorsStatusBar ? 'bg-emerald-400' : 'bg-foreground/60'
                           )}
                         />
                         <span
                           className={cn(
                             'relative inline-flex size-1.75 rounded-full',
-                            isMihomo && selectorsStatusBar ? 'bg-emerald-500' : 'bg-blue-500'
+                            isMihomo && selectorsStatusBar ? 'bg-emerald-500' : 'bg-foreground'
                           )}
                         />
                       </span>
@@ -1699,7 +1717,7 @@ export function ConfigPanel({
                         size={isMobile ? 'icon-lg' : 'icon'}
                         aria-label={showHiddenSelectors ? 'Скрыть скрытые селекторы' : 'Показывать скрытые селекторы'}
                         aria-pressed={showHiddenSelectors}
-                        className={cn(isMobile && 'rounded-lg', showHiddenSelectors && 'border-[#60a5fa] text-blue-400')}
+                        className={cn(isMobile && 'rounded-lg', showHiddenSelectors && 'border-ring text-foreground')}
                         onClick={() => {
                           setShowHiddenSelectors((prev) => {
                             try {
@@ -1893,7 +1911,7 @@ export function ConfigPanel({
                       <span
                         role="status"
                         aria-label="Файл валиден"
-                        className="inline-flex size-9 items-center justify-center rounded-md border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-sm backdrop-blur-md"
+                        className="inline-flex size-9 items-center justify-center rounded-md border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 shadow-sm backdrop-blur-md dark:text-emerald-400"
                       >
                         <IconCheck size={16} />
                       </span>
@@ -1904,7 +1922,7 @@ export function ConfigPanel({
                             <Button
                               variant="ghost"
                               aria-label="Ошибка валидации — подробности"
-                              className="pointer-events-auto h-9 max-w-full rounded-md border border-red-500/20 bg-red-500/10 px-3 text-xs font-medium text-red-400 shadow-sm backdrop-blur-md hover:bg-red-500/15 aria-expanded:bg-red-500/15"
+                              className="pointer-events-auto h-9 max-w-full rounded-md border border-red-500/20 bg-red-500/10 px-3 text-xs font-medium text-red-600 shadow-sm backdrop-blur-md hover:bg-red-500/15 aria-expanded:bg-red-500/15 dark:text-red-400"
                             >
                               <IconX size={14} className="shrink-0" />
                               <span>Ошибка</span>
@@ -1963,7 +1981,7 @@ export function ConfigPanel({
                   <span
                     className={cn(
                       'flex items-center gap-1.5 text-[13px] tracking-wide',
-                      shownValidation.isValid ? 'text-green-400/90' : 'text-red-500'
+                      shownValidation.isValid ? 'text-green-600 dark:text-green-400/90' : 'text-red-500'
                     )}
                   >
                     {shownValidation.isValid ? <IconCheck size={15} /> : <IconX size={15} />}
@@ -2180,7 +2198,8 @@ function errorToastText(body: string, fallbackPrefix = 'Ошибка') {
 }
 
 function hasComments(content: string) {
-  return /(?<!:)\/\/|\/\*[\s\S]*?\*\//.test(content) || /^\s*#/m.test(content)
+  const withoutStrings = content.replace(/"(?:[^"\\\n]|\\.)*"/g, '""')
+  return /(?<!:)\/\/|\/\*[\s\S]*?\*\//.test(withoutStrings) || /^\s*#/m.test(withoutStrings)
 }
 
 function hasCriticalChanges(oldContent: string, newContent: string, language: string): boolean {

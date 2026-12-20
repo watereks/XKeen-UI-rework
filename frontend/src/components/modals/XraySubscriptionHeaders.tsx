@@ -10,7 +10,7 @@ import { useState } from 'react'
 export type SubscriptionHeaders = Record<string, string>
 
 const normalizeHeaderName = (name: string) => name.trim().toLowerCase()
-const DEFAULT_USER_AGENT_PATTERN = /^XKeen-UI(\/|$)/i
+const DEFAULT_USER_AGENT_PATTERN = /^XKeen-UI-Rework(\/|$)/i
 const isDefaultUserAgent = (value: string) => DEFAULT_USER_AGENT_PATTERN.test(value.trim())
 
 export function generateXrayHwid(): string {

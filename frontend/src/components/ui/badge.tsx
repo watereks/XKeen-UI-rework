@@ -12,7 +12,7 @@ const badgeVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground [a]:hover:bg-primary/80',
         secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
-        sky: 'bg-sky-500/12 text-sky-700 dark:bg-sky-500/18 dark:text-sky-300',
+        sky: 'bg-muted text-foreground',
         emerald: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/18 dark:text-emerald-300',
         amber: 'bg-amber-500/14 text-amber-700 dark:bg-amber-500/18 dark:text-amber-300',
         rose: 'bg-rose-500/12 text-rose-700 dark:bg-rose-500/18 dark:text-rose-300',

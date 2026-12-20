@@ -1,4 +1,4 @@
-export const DEFAULT_XRAY_USER_AGENT = 'XKeen-UI'
+export const DEFAULT_XRAY_USER_AGENT = 'XKeen-UI-Rework'
 
 export const XRAY_USER_AGENTS = [
   DEFAULT_XRAY_USER_AGENT,

@@ -78,7 +78,7 @@ function RowAction({ label, className, children, ...props }: ComponentProps<type
           <Button
             variant="ghost"
             size="icon-xs"
-            className={cn('hover:bg-transparent! hover:text-blue-400 [&_svg]:size-4!', className)}
+            className={cn('hover:text-foreground hover:bg-transparent! [&_svg]:size-4!', className)}
             aria-label={label}
             {...props}
           >
@@ -390,7 +390,7 @@ export function XraySubscriptions({
                 <TooltipTrigger
                   render={
                     <InputGroupButton
-                      className="hover:bg-transparent! active:translate-y-0 aria-pressed:text-blue-400 aria-pressed:hover:text-blue-400"
+                      className="aria-pressed:text-foreground aria-pressed:hover:text-foreground hover:bg-transparent! active:translate-y-0"
                       aria-label="Учитывать регистр"
                       aria-pressed={caseSensitive}
                       onClick={() => setCaseSensitive((previous) => !previous)}

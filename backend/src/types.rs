@@ -6,7 +6,8 @@ use std::time::Instant;
 use tokio::sync::{Mutex, broadcast, watch};
 use tokio::task::AbortHandle;
 
-pub const APP_CONFIG: &str = "/opt/etc/xkeen/xkeen-ui.json";
+pub const APP_CONFIG: &str = "/opt/etc/xkeen/xkeen-ui-rework.json";
+pub const APP_CONFIG_PREVIOUS: &str = "/opt/etc/xkeen/xkeen-ui.json";
 pub const APP_CONFIG_LEGACY: &str = "/opt/share/www/XKeen-UI/config.json";
 pub const DEFAULT_ACCESS_LOG: &str = "/opt/var/log/xray/access.log";
 pub const DEFAULT_ERROR_LOG: &str = "/opt/var/log/xray/error.log";
@@ -14,11 +15,11 @@ pub const MIHOMO_CONF: &str = "/opt/etc/mihomo/config.yaml";
 pub const MIHOMO_CONF_DIR: &str = "/opt/etc/mihomo";
 pub const S24XRAY: &str = "/opt/etc/init.d/S24xray";
 pub const S99XKEEN: &str = "/opt/etc/init.d/S99xkeen";
-pub const S99XKEEN_UI: &str = "/opt/etc/init.d/S99xkeen-ui";
+pub const S99XKEEN_UI: &str = "/opt/etc/init.d/S99xkeen-ui-rework";
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 pub const XKEEN_CONF_DIR: &str = "/opt/etc/xkeen";
 pub const XKEEN_CONF: &str = "/opt/etc/xkeen/xkeen.json";
-pub const XKEEN_UI_LOG: &str = "/opt/var/log/xkeen-ui.log";
+pub const XKEEN_UI_LOG: &str = "/opt/var/log/xkeen-ui-rework.log";
 pub const XRAY_ASSET_DIR: &str = "/opt/etc/xray/dat";
 pub const XRAY_CONF_DIR: &str = "/opt/etc/xray/configs";
 

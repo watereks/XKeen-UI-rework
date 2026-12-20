@@ -365,7 +365,7 @@ export function RouteTesterModal() {
     if (uniqueOutbounds.length === 0) return
     let cancelled = false
     ;(async () => {
-      let data: { proxies?: Record<string, ProxyLite> } | null = null
+      let data: { proxies?: Record<string, ProxyLite> } | null
       try {
         data = await clashFetch<{ proxies?: Record<string, ProxyLite> }>(clashApiPort ?? '', 'proxies', {
           secret: clashApiSecret,

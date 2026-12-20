@@ -56,8 +56,8 @@ function SelectTrigger({
         variant === 'green'
           ? 'data-popper:data-popup-open:hover:bg-input-background! border-emerald-400/40! hover:bg-emerald-500/10! data-popper:data-popup-open:border-emerald-400! data-popper:data-popup-open:[box-shadow:0_0_0_3px_rgba(52,211,153,0.2)]!'
           : variant === 'blue'
-            ? 'data-popper:data-popup-open:hover:bg-input-background! border-blue-500/40! hover:bg-blue-500/10! data-popper:data-popup-open:border-[#60a5fa]! data-popper:data-popup-open:[box-shadow:0_0_0_3px_rgba(59,130,246,0.15)]!'
-            : 'data-popper:data-popup-open:border-[#60a5fa] data-popper:data-popup-open:[box-shadow:0_0_0_3px_rgba(59,130,246,0.15)]!',
+            ? 'data-popper:data-popup-open:hover:bg-input-background! border-border! hover:bg-accent! data-popper:data-popup-open:border-ring! data-popper:data-popup-open:[box-shadow:0_0_0_3px_color-mix(in_oklab,var(--ring)_15%,transparent)]!'
+            : 'data-popper:data-popup-open:border-ring data-popper:data-popup-open:[box-shadow:0_0_0_3px_color-mix(in_oklab,var(--ring)_15%,transparent)]!',
         className
       )}
       {...props}
@@ -141,9 +141,9 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full items-center gap-2 rounded-sm py-1.25 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-(--menu-active-bg) focus:font-semibold focus:text-[#60a5fa] not-data-[variant=destructive]:focus:**:text-[#60a5fa] data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-(--menu-active-bg) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "focus:text-foreground not-data-[variant=destructive]:focus:**:text-foreground relative flex w-full items-center gap-2 rounded-sm py-1.25 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-(--menu-active-bg) focus:font-semibold data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-(--menu-active-bg) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         variant === 'green' &&
-          'focus:bg-emerald-500/10 focus:text-emerald-400 not-data-[variant=destructive]:focus:**:text-emerald-400 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-400',
+          'focus:bg-emerald-500/10 focus:text-emerald-600 not-data-[variant=destructive]:focus:**:text-emerald-600 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-600 dark:focus:text-emerald-400 dark:not-data-[variant=destructive]:focus:**:text-emerald-400 dark:data-highlighted:text-emerald-400',
         className
       )}
       {...props}

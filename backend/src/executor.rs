@@ -196,6 +196,10 @@ async fn run_command_inner(command: &str, session: &UpdateSession) -> Result<(),
     let mut force_killed = false;
     let force_kill_timeout = tokio::time::sleep(Duration::from_secs(0));
     tokio::pin!(force_kill_timeout);
+    let mut exit_status = None;
+    let mut pipes_abandoned = false;
+    let pipe_drain_timeout = tokio::time::sleep(Duration::from_secs(0));
+    tokio::pin!(pipe_drain_timeout);
     if cancelled {
         signal_command_group(&mut child, Signal::SIGTERM).await;
         force_kill_timeout
@@ -228,6 +232,18 @@ async fn run_command_inner(command: &str, session: &UpdateSession) -> Result<(),
                 }
                 None => output_closed = true,
             },
+            exit = child.wait(), if exit_status.is_none() => {
+                exit_status = Some(exit.map_err(|e| format!("Не удалось дождаться завершения {label}: {e}"))?);
+                pipe_drain_timeout
+                    .as_mut()
+                    .reset(tokio::time::Instant::now() + Duration::from_secs(1));
+            },
+            _ = &mut pipe_drain_timeout, if exit_status.is_some() && !pipes_abandoned => {
+                // A background process inherited the pipes and keeps them open after the child exited.
+                pipes_abandoned = true;
+                out_reader.abort();
+                err_reader.abort();
+            },
             changed = ctl.changed(), if !cancelled => {
                 if changed.is_ok() && session.cancelled() {
                     cancelled = true;
@@ -243,10 +259,13 @@ async fn run_command_inner(command: &str, session: &UpdateSession) -> Result<(),
             }
         }
     }
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| format!("Не удалось дождаться завершения {label}: {e}"))?;
+    let status = match exit_status {
+        Some(status) => status,
+        None => child
+            .wait()
+            .await
+            .map_err(|e| format!("Не удалось дождаться завершения {label}: {e}"))?,
+    };
     let _ = out_reader.await;
     let _ = err_reader.await;
 

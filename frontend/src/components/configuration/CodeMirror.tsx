@@ -202,7 +202,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorRef, Props>(({ onContentCha
       ]),
       Prec.highest(syntaxHighlighting(editorHighlight)),
       languageCompartmentRef.current.of(getLanguageExtension(languageRef.current)),
-      indentationMarkers({ thickness: 2, colors: { activeDark: '#57a8d4', activeLight: '#3b82f6' } }),
+      indentationMarkers({ thickness: 2, colors: { activeDark: '#a3a3a3', activeLight: '#737373' } }),
       themeCompartmentRef.current.of(editorTheme(isMobileRef.current, darkTheme)),
       EditorView.contentAttributes.of({
         spellcheck: 'false',

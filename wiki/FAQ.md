@@ -15,19 +15,19 @@ opkg print-architecture
 
 | Архитектура | Бинарник |
 |---|---|
-| `aarch64-3.10` | `xkeen-ui-arm64-v8a` |
-| `mipsel-3.4` | `xkeen-ui-mips32` |
-| `mips-3.4` | `xkeen-ui-mips32le` |
+| `aarch64-3.10` | `xkeen-ui-rework-arm64-v8a` |
+| `mipsel-3.4` | `xkeen-ui-rework-mips32le` |
+| `mips-3.4` | `xkeen-ui-rework-mips32` |
 
-**2. Скачайте нужный файл из релиза, переименуйте и поместите его по пути `/opt/sbin/xkeen-ui`**
+**2. Скачайте нужный файл из релиза, переименуйте и поместите его по пути `/opt/sbin/xkeen-ui-rework`**
 
 **3. Создайте init-скрипт и запустите сервис:**
 
 ```sh
-chmod +x /opt/sbin/xkeen-ui && xkeen-ui create-init && xkeen-ui start
+chmod +x /opt/sbin/xkeen-ui-rework && xkeen-ui-rework create-init && xkeen-ui-rework start
 ```
 
-**4. Если ошибок нет — панель будет доступна по адресу `http://IP_Роутера:1000`**
+**4. Если ошибок нет — панель будет доступна по адресу `http://IP_Роутера:1010`**
 
 </details>
 
@@ -41,7 +41,7 @@ chmod +x /opt/sbin/xkeen-ui && xkeen-ui create-init && xkeen-ui start
 
 Перейдите в **Утилиты → Добавить прокси**, вставьте HTTPS-ссылку и нажмите «Добавить». HWID-хедер сгенерируется автоматически.
 
-Также можно воспользоваться [веб-генератором](https://zxc-rv.github.io/XKeen-UI/Outbound_Generator/).
+Также можно воспользоваться [веб-генератором](https://watereks.github.io/XKeen-UI-rework/Outbound_Generator/).
 
 </details>
 
@@ -93,7 +93,7 @@ external-controller-unix: mihomo.sock
 Выполните команду:
 
 ```sh
-xkeen-ui reset-password
+xkeen-ui-rework reset-password
 ```
 
 Пароль сбросится, панель перезапустится. Новый пароль задаётся при следующем открытии панели.

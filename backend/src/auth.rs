@@ -41,16 +41,9 @@ fn get_session_cookie(headers: &HeaderMap) -> Option<&str> {
 
 fn is_session_valid(session_ids: &[String], cookie: &str) -> bool {
     let ts = now_ts();
-    session_ids.iter().any(|id| {
-        if id == cookie {
-            return true;
-        }
-        if let Some((uid, exp_str)) = id.split_once(':')
-            && uid == cookie
-        {
-            return exp_str.parse::<u64>().unwrap_or(0) > ts;
-        }
-        false
+    session_ids.iter().any(|id| match id.split_once(':') {
+        Some((uid, exp)) => uid == cookie && exp.parse::<u64>().unwrap_or(0) > ts,
+        None => id == cookie,
     })
 }
 
@@ -141,7 +134,8 @@ pub async fn post_login(
     Json(req): Json<PasswordReq>,
 ) -> Response {
     let ip = addr.ip().to_string();
-    {
+    // The attempt is counted before verifying so that parallel requests cannot all pass the limit.
+    let attempts = {
         let mut cache = BRUTE_CACHE.lock().unwrap();
         cache.retain(|_, (_, t)| t.elapsed() < Duration::from_secs(LOCKOUT_SECS * 2));
         let entry = cache.entry(ip.clone()).or_insert((0, Instant::now()));
@@ -163,7 +157,10 @@ pub async fn post_login(
             )
                 .into_response();
         }
-    }
+        entry.0 += 1;
+        entry.1 = Instant::now();
+        entry.0
+    };
 
     let hash = match state.settings.read().unwrap().auth.password_hash.clone() {
         Some(h) => h,
@@ -186,15 +183,11 @@ pub async fn post_login(
         .unwrap_or(false);
 
     if !is_valid {
-        let mut cache = BRUTE_CACHE.lock().unwrap();
-        let entry = cache.entry(ip.clone()).or_insert((0, Instant::now()));
-        entry.0 += 1;
-        entry.1 = Instant::now();
         println!(
             "{} [WARN] Incorrect password attempt [{}] ({}/{})",
             crate::logger::ts(),
             ip,
-            entry.0,
+            attempts,
             MAX_ATTEMPTS
         );
         return (
@@ -237,7 +230,8 @@ pub async fn post_logout(State(state): State<AppState>, headers: HeaderMap) -> i
     if let Some(cookie) = get_session_cookie(&headers) {
         let cookie = cookie.to_string();
         update_auth(&state, |auth| {
-            auth.session_ids.retain(|id| !id.starts_with(&cookie) && id != &cookie)
+            auth.session_ids
+                .retain(|id| id != &cookie && id.split(':').next() != Some(cookie.as_str()))
         })
         .await;
     }
@@ -318,15 +312,38 @@ async fn update_auth(state: &AppState, modify: impl FnOnce(&mut crate::types::Au
 async fn save_auth_to_config(state: &AppState) {
     let _guard = state.app_config_lock.lock().await;
     let auth = state.settings.read().unwrap().auth.clone();
-    let mut file_json: serde_json::Value = tokio::fs::read_to_string(APP_CONFIG)
-        .await
-        .ok()
-        .and_then(|c| serde_json::from_str(&c).ok())
-        .unwrap_or(serde_json::json!({}));
+    let mut file_json: serde_json::Value = match tokio::fs::read_to_string(APP_CONFIG).await {
+        Ok(content) => serde_json::from_str(&content).unwrap_or_else(|_| {
+            crate::quarantine_corrupt_settings(APP_CONFIG);
+            serde_json::json!({})
+        }),
+        Err(_) => serde_json::json!({}),
+    };
     file_json["auth"] = serde_json::to_value(auth).unwrap();
     let serialized = serde_json::to_string_pretty(&file_json).unwrap();
     let tmp = format!("{}.tmp", APP_CONFIG);
     if tokio::fs::write(&tmp, &serialized).await.is_ok() {
         let _ = tokio::fs::rename(&tmp, APP_CONFIG).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_session_valid, now_ts};
+
+    #[test]
+    fn session_cookie_must_be_bare_id_with_unexpired_entry() {
+        let sessions = vec![format!("abc:{}", now_ts() + 100), format!("old:{}", now_ts() - 1)];
+        assert!(is_session_valid(&sessions, "abc"));
+        assert!(!is_session_valid(&sessions, "abc:99999999999"));
+        assert!(!is_session_valid(&sessions, "old"));
+        assert!(!is_session_valid(&sessions, "missing"));
+    }
+
+    #[test]
+    fn legacy_entries_without_expiry_match_exactly() {
+        let sessions = vec!["legacy".to_string()];
+        assert!(is_session_valid(&sessions, "legacy"));
+        assert!(!is_session_valid(&sessions, "legacy:1"));
     }
 }

@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const MAX_BYTES: usize = 1024 * 1024;
-pub(crate) const DEFAULT_USER_AGENT: &str = concat!("XKeen-UI/v", env!("CARGO_PKG_VERSION"));
+pub(crate) const DEFAULT_USER_AGENT: &str = concat!("XKeen-UI-Rework/v", env!("CARGO_PKG_VERSION"));
 type FetchError = (StatusCode, Json<Value>);
 
 #[derive(Deserialize)]

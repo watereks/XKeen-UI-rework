@@ -148,13 +148,13 @@ export function GeoScanModal() {
           <TabsList className="border-border h-full! w-full! overflow-hidden rounded-lg border bg-transparent p-0">
             <TabsTrigger
               value="domain"
-              className="bg-input-background! data-active:bg-primary! hover:bg-muted! data-active:hover:bg-primary! dark:data-active:text-foreground! h-full flex-1 gap-1.5 rounded-none border-none! py-2 data-active:text-white!"
+              className="bg-input-background! data-active:bg-primary! hover:bg-muted! data-active:hover:bg-primary! data-active:text-primary-foreground! h-full flex-1 gap-1.5 rounded-none border-none! py-2"
             >
               <IconWorld size={16} /> GeoSite
             </TabsTrigger>
             <TabsTrigger
               value="ip"
-              className="bg-input-background! data-active:bg-primary! hover:bg-muted! data-active:hover:bg-primary! dark:data-active:text-foreground! h-full flex-1 gap-1.5 rounded-none border-none! py-2 data-active:text-white!"
+              className="bg-input-background! data-active:bg-primary! hover:bg-muted! data-active:hover:bg-primary! data-active:text-primary-foreground! h-full flex-1 gap-1.5 rounded-none border-none! py-2"
             >
               <IconServer size={16} /> GeoIP
             </TabsTrigger>
@@ -177,7 +177,9 @@ export function GeoScanModal() {
             variant="outline"
             className={cn(
               'h-6 w-6 rounded-full p-0 text-xs',
-              geoType === 'domain' ? 'border-red-500/20 bg-red-500/10 text-red-400' : 'border-blue-500/20 bg-blue-500/10 text-blue-400'
+              geoType === 'domain'
+                ? 'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400'
+                : 'border-border bg-muted text-foreground'
             )}
           >
             {currentFiles.length}
@@ -246,8 +248,8 @@ export function GeoScanModal() {
                             className={cn(
                               'h-6 cursor-pointer rounded-sm border-none p-2 pt-2.5 text-[11px] tracking-wide transition-colors',
                               geoType === 'domain'
-                                ? 'bg-red-400/15 text-red-400 hover:bg-red-400/25'
-                                : 'bg-blue-400/15 text-blue-400 hover:bg-blue-400/25'
+                                ? 'bg-red-400/15 text-red-600 hover:bg-red-400/25 dark:text-red-400'
+                                : 'bg-muted text-foreground hover:bg-muted/70'
                             )}
                           >
                             {cat}

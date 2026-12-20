@@ -566,8 +566,8 @@ function TrafficCell({ connId, frozen }: { connId?: string; frozen?: Connection 
   const download = frozen ? frozen.download : liveDownload
   return (
     <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
-      <span className="text-emerald-400">↓ {formatBytes(download)}</span>
-      <span className="text-sky-400">↑ {formatBytes(upload)}</span>
+      <span className="text-emerald-600 dark:text-emerald-400">↓ {formatBytes(download)}</span>
+      <span className="text-foreground">↑ {formatBytes(upload)}</span>
     </span>
   )
 }
@@ -636,7 +636,7 @@ const ConnectionRow = memo(function ConnectionRow({
                 {first && (
                   <button
                     type="button"
-                    className="flex shrink-0 cursor-copy items-center gap-1 text-left hover:text-blue-400"
+                    className="hover:text-foreground flex shrink-0 cursor-copy items-center gap-1 text-left"
                     onClick={(e) => applyFilter(first, e)}
                   >
                     <ProxyIcon name={first} className="mr-0.5 size-4.5 shrink-0 object-contain" />
@@ -648,7 +648,7 @@ const ConnectionRow = memo(function ConnectionRow({
                     <IconCircleArrowRightFilled size={13} className="text-muted-foreground shrink-0" />
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 cursor-copy items-center gap-1 overflow-hidden text-left hover:text-blue-400"
+                      className="hover:text-foreground flex min-w-0 flex-1 cursor-copy items-center gap-1 overflow-hidden text-left"
                       onClick={(e) => applyFilter(last!, e)}
                     >
                       <ProxyIcon name={last!} className="mr-0.5 size-4.5 shrink-0 object-contain" />
@@ -668,7 +668,7 @@ const ConnectionRow = memo(function ConnectionRow({
             render={
               <button
                 type="button"
-                className="flex w-fit max-w-full cursor-copy items-center overflow-hidden text-left hover:text-blue-400"
+                className="hover:text-foreground flex w-fit max-w-full cursor-copy items-center overflow-hidden text-left"
                 onClick={(e) => applyFilter(host, e)}
               >
                 <span className="truncate">{host}</span>
@@ -684,7 +684,7 @@ const ConnectionRow = memo(function ConnectionRow({
         {conn.metadata.network ? (
           <button
             type="button"
-            className="cursor-copy hover:text-blue-400"
+            className="hover:text-foreground cursor-copy"
             onClick={(e) => applyFilter(getConnectionProtocolLabel(conn), e)}
           >
             {getConnectionProtocolLabel(conn)}
@@ -699,7 +699,7 @@ const ConnectionRow = memo(function ConnectionRow({
             render={
               <button
                 type="button"
-                className="block w-fit max-w-full cursor-copy truncate text-left hover:text-blue-400"
+                className="hover:text-foreground block w-fit max-w-full cursor-copy truncate text-left"
                 onClick={(e) => applyFilter(sourceFilter, e)}
               >
                 {source}
@@ -726,7 +726,7 @@ const ConnectionRow = memo(function ConnectionRow({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground size-5 hover:bg-transparent! hover:text-amber-400"
+                    className="text-muted-foreground size-5 hover:bg-transparent! hover:text-amber-600 dark:hover:text-amber-400"
                     onClick={(e) => onBlock?.(conn.id, e)}
                   >
                     <IconBan className="size-3.5" />
@@ -745,7 +745,7 @@ const ConnectionRow = memo(function ConnectionRow({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground size-5 hover:bg-transparent! hover:text-red-400"
+                    className="text-muted-foreground size-5 hover:bg-transparent! hover:text-red-600 dark:hover:text-red-400"
                     onClick={(e) => onClose?.(conn.id, e)}
                   >
                     <IconX className="size-4" />
@@ -808,7 +808,7 @@ const ConnectionDialogMeta = memo(function ConnectionDialogMeta({
 
       <p className="text-muted-foreground mb-1 text-xs font-medium tracking-wider uppercase">Правило</p>
       <div className="mb-4 text-xs">
-        <span className="text-blue-400">{conn.rule}</span>
+        <span className="text-foreground">{conn.rule}</span>
         {conn.rulePayload && <span className="text-muted-foreground ml-1">{conn.rulePayload}</span>}
       </div>
 
@@ -1151,7 +1151,7 @@ const SourceDeviceCombobox = memo(function SourceDeviceCombobox({
         render={<Button variant="outline" />}
         aria-label="Фильтр по устройствам"
         className={cn(
-          'cursor-pointer! justify-between font-normal data-popup-open:border-[#60a5fa]! data-popup-open:shadow-[0_0_0_3px_rgba(59,130,246,0.15)]!',
+          'data-popup-open:border-ring! cursor-pointer! justify-between font-normal data-popup-open:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ring)_30%,transparent)]!',
           className
         )}
       >
@@ -1270,7 +1270,10 @@ const HideRegexButton = memo(function HideRegexButton({
         aria-pressed={enabled}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={cn('text-muted-foreground hover:bg-transparent! active:translate-y-0', enabled && 'text-blue-400 hover:text-blue-400')}
+        className={cn(
+          'text-muted-foreground hover:bg-transparent! active:translate-y-0',
+          enabled && 'text-foreground hover:text-foreground'
+        )}
         onClick={() => {
           if (suppressClickRef.current) {
             suppressClickRef.current = false
@@ -1402,7 +1405,7 @@ const ConnectionsHeader = memo(function ConnectionsHeader({
                 <TooltipTrigger
                   render={
                     <InputGroupButton
-                      className={cn('hover:bg-transparent! active:translate-y-0', caseSensitive && 'text-blue-400 hover:text-blue-400')}
+                      className={cn('hover:bg-transparent! active:translate-y-0', caseSensitive && 'text-foreground hover:text-foreground')}
                       onClick={onToggleCaseSensitive}
                     >
                       <IconLetterCase size={16} />
@@ -1701,7 +1704,7 @@ const MobileConnectionCard = memo(function MobileConnectionCard({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground -my-0.5 size-6 hover:bg-transparent! hover:text-amber-400"
+                    className="text-muted-foreground -my-0.5 size-6 hover:bg-transparent! hover:text-amber-600 dark:hover:text-amber-400"
                     aria-label="Smart: заблокировать узел для этого хоста"
                     onClick={(e) => onBlock(conn.id, e)}
                   >
@@ -1738,8 +1741,8 @@ const MobileConnectionCard = memo(function MobileConnectionCard({
           )}
         </span>
         <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs tabular-nums">
-          <span className="text-emerald-400">↓ {formatBytes(conn.download)}</span>
-          <span className="text-sky-400">↑ {formatBytes(conn.upload)}</span>
+          <span className="text-emerald-600 dark:text-emerald-400">↓ {formatBytes(conn.download)}</span>
+          <span className="text-foreground">↑ {formatBytes(conn.upload)}</span>
         </span>
       </div>
       <div className="flex min-w-0 items-center justify-between gap-2">
@@ -1752,7 +1755,7 @@ const MobileConnectionCard = memo(function MobileConnectionCard({
                     {i > 0 && <IconCircleArrowRightFilled size={12} className="text-muted-foreground shrink-0" />}
                     <button
                       type="button"
-                      className="flex min-w-0 cursor-copy items-center gap-1 text-left hover:text-blue-400"
+                      className="hover:text-foreground flex min-w-0 cursor-copy items-center gap-1 text-left"
                       onClick={(e) => {
                         e.preventDefault()
                         e.stopPropagation()
@@ -1882,6 +1885,7 @@ const MobileConnectionsView = memo(function MobileConnectionsView({
     sortColumn,
     sortDirection,
     sourceNameVersion,
+    activeIds,
     hideRegexPattern,
     hideRegexEnabled,
   ])
@@ -1957,7 +1961,7 @@ const MobileConnectionsView = memo(function MobileConnectionsView({
               )}
               <InputGroupButton
                 aria-pressed={searchHiddenColumns}
-                className={cn('hover:bg-transparent! active:translate-y-0', searchHiddenColumns && 'text-blue-400 hover:text-blue-400')}
+                className={cn('hover:bg-transparent! active:translate-y-0', searchHiddenColumns && 'text-foreground hover:text-foreground')}
                 aria-label="Искать по скрытым полям"
                 title={searchHiddenColumns ? 'Поиск по всем полям' : 'Искать по скрытым полям'}
                 onClick={onToggleSearchHiddenColumns}
@@ -2268,7 +2272,7 @@ export function ConnectionsPanel({ clashApiPort, clashApiSecret, clashApiUnix, a
   const toggleMobileSearchHiddenColumns = useCallback(() => setMobileSearchHiddenColumns((enabled) => !enabled), [])
 
   return (
-    <TooltipProvider delayDuration={500} skipDelayDuration={0}>
+    <TooltipProvider delayDuration={500}>
       {active && !showMobileLayout && (
         <div className="border-border bg-input-background absolute inset-x-2.5 top-1.5 bottom-[var(--mobile-panel-content-clearance)] flex flex-col overflow-hidden rounded-xl border md:inset-4">
           <ConnectionsHeader

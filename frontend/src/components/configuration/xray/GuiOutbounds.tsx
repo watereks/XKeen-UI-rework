@@ -124,10 +124,10 @@ function extractMeta(ob: Outbound): OutboundMeta {
 }
 
 function delayColor(delay: number | null): string {
-  if (!delay) return 'text-red-400'
-  if (delay < 300) return 'text-green-400'
-  if (delay < 600) return 'text-yellow-300'
-  return 'text-red-400'
+  if (!delay) return 'text-red-600 dark:text-red-400'
+  if (delay < 300) return 'text-green-600 dark:text-green-400'
+  if (delay < 600) return 'text-yellow-600 dark:text-yellow-300'
+  return 'text-red-600 dark:text-red-400'
 }
 
 function formatEntryTime(time: string): string {
@@ -607,7 +607,7 @@ const OutboundCard = memo(function OutboundCard({
     <div
       className={cn(
         'bg-input-background flex flex-col gap-3 rounded-xl border p-3 transition-all duration-150 select-none',
-        isDragging ? 'scale-[0.99] border-[#60a5fa] opacity-80' : 'border-border'
+        isDragging ? 'border-ring scale-[0.99] opacity-80' : 'border-border'
       )}
     >
       {/* Header */}
@@ -662,7 +662,7 @@ const OutboundCard = memo(function OutboundCard({
                         size="icon-sm"
                         aria-label="Удалить outbound"
                         disabled={isDragging}
-                        className="hover:text-red-400"
+                        className="hover:text-red-600 dark:hover:text-red-400"
                       />
                     }
                   >
@@ -716,7 +716,7 @@ const OutboundCard = memo(function OutboundCard({
                     ) : entries.length === 0 ? (
                       <IconBolt />
                     ) : !last!.delay ? (
-                      <GraveIcon size={15} className="text-red-400!" />
+                      <GraveIcon size={15} className="text-red-600! dark:text-red-400!" />
                     ) : (
                       <span className={cn('text-xs font-medium tracking-wide tabular-nums', delayColor(last!.delay))}>{last!.delay}</span>
                     )}
@@ -734,7 +734,11 @@ const OutboundCard = memo(function OutboundCard({
                             {entry.delay ? `${entry.delay}ms` : '—'}
                           </span>
                         </div>
-                        {entry.error && <span className="line-clamp-2 max-w-64 text-xs break-words text-red-400/80">{entry.error}</span>}
+                        {entry.error && (
+                          <span className="line-clamp-2 max-w-64 text-xs break-words text-red-600/80 dark:text-red-400/80">
+                            {entry.error}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -749,21 +753,21 @@ const OutboundCard = memo(function OutboundCard({
 
       {/* Metadata badges */}
       <div className="flex flex-wrap items-center gap-1">
-        <MetaChip className="bg-purple-400/15 text-purple-400">{meta.protocolLabel ?? meta.protocol.toUpperCase()}</MetaChip>
+        <MetaChip className="bg-muted text-foreground">{meta.protocolLabel ?? meta.protocol.toUpperCase()}</MetaChip>
         {meta.protocol !== 'hysteria' && meta.network && (
-          <MetaChip className="bg-violet-400/15 text-violet-400">{meta.network.toUpperCase()}</MetaChip>
+          <MetaChip className="bg-muted text-foreground">{meta.network.toUpperCase()}</MetaChip>
         )}
         {meta.security === 'tls' && <MetaChip className="bg-teal-400/15 text-teal-400">TLS</MetaChip>}
         {meta.security === 'reality' && <MetaChip className="bg-fuchsia-400/15 text-fuchsia-400">REALITY</MetaChip>}
-        {meta.flow && <MetaChip className="bg-cyan-400/15 text-cyan-400">{meta.flow}</MetaChip>}
-        {meta.muxEnabled && <MetaChip className="bg-green-400/15 text-green-400">mux.cool</MetaChip>}
-        {meta.fingerprint && <MetaChip className="bg-orange-400/15 text-orange-400">{meta.fingerprint}</MetaChip>}
+        {meta.flow && <MetaChip className="bg-muted text-foreground">{meta.flow}</MetaChip>}
+        {meta.muxEnabled && <MetaChip className="bg-green-400/15 text-green-600 dark:text-green-400">mux.cool</MetaChip>}
+        {meta.fingerprint && <MetaChip className="bg-muted text-foreground">{meta.fingerprint}</MetaChip>}
         {meta.sni && (
           <Tooltip>
             <TooltipTrigger
               render={
                 <MetaChip
-                  className="cursor-pointer bg-red-400/15 text-red-400 hover:bg-red-400/25"
+                  className="cursor-pointer bg-red-400/15 text-red-600 hover:bg-red-400/25 dark:text-red-400"
                   onClick={() => handleCopy('SNI', meta.sni!)}
                 >
                   {meta.sni}
@@ -773,10 +777,10 @@ const OutboundCard = memo(function OutboundCard({
             <TooltipContent side="top">Скопировать SNI</TooltipContent>
           </Tooltip>
         )}
-        {meta.domainStrategy && <MetaChip className="bg-indigo-400/15 text-indigo-400">{meta.domainStrategy}</MetaChip>}
-        {meta.sockoptDomainStrategy && <MetaChip className="bg-blue-400/15 text-blue-400">{meta.sockoptDomainStrategy}</MetaChip>}
-        {meta.alpn && <MetaChip className="bg-yellow-400/15 text-yellow-400">{`ALPN: ${meta.alpn.join(', ')}`}</MetaChip>}
-        {meta.congestion && <MetaChip className="bg-pink-400/15 text-pink-400">{meta.congestion.toUpperCase()}</MetaChip>}
+        {meta.domainStrategy && <MetaChip className="bg-muted text-foreground">{meta.domainStrategy}</MetaChip>}
+        {meta.sockoptDomainStrategy && <MetaChip className="bg-muted text-foreground">{meta.sockoptDomainStrategy}</MetaChip>}
+        {meta.alpn && <MetaChip className="bg-muted text-foreground">{`ALPN: ${meta.alpn.join(', ')}`}</MetaChip>}
+        {meta.congestion && <MetaChip className="bg-muted text-foreground">{meta.congestion.toUpperCase()}</MetaChip>}
       </div>
     </div>
   )

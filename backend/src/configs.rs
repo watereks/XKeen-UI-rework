@@ -10,6 +10,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
+use tokio::io::AsyncWriteExt;
 use tokio::net::UnixListener;
 
 pub(crate) static CONFIG_WRITER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -215,6 +216,38 @@ pub(crate) async fn read_xray_validation_files(dir: &Path, excluded: &Path) -> R
     Ok(files)
 }
 
+/// Пишет во временный файл рядом с целью и переименовывает его поверх неё.
+/// Символические ссылки разворачиваются, права существующего файла сохраняются.
+pub(crate) async fn write_atomic(file: &Path, content: impl AsRef<[u8]>) -> std::io::Result<()> {
+    let target = tokio::fs::canonicalize(file)
+        .await
+        .unwrap_or_else(|_| file.to_path_buf());
+    let name = target
+        .file_name()
+        .ok_or_else(|| std::io::Error::other("path has no file name"))?;
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(".tmp");
+    let tmp = target.with_file_name(tmp_name);
+    let permissions = tokio::fs::metadata(&target).await.ok().map(|meta| meta.permissions());
+
+    let result = async {
+        let mut tmp_file = tokio::fs::File::create(&tmp).await?;
+        tmp_file.write_all(content.as_ref()).await?;
+        tmp_file.sync_all().await?;
+        drop(tmp_file);
+        if let Some(permissions) = permissions {
+            tokio::fs::set_permissions(&tmp, permissions).await?;
+        }
+        tokio::fs::rename(&tmp, &target).await
+    }
+    .await;
+    if result.is_err() {
+        _ = tokio::fs::remove_file(&tmp).await;
+    }
+    result
+}
+
 pub async fn put_config(
     State(state): State<AppState>, Query(params): Query<HashMap<String, String>>, Json(req): Json<ConfigReq>,
 ) -> impl IntoResponse {
@@ -255,7 +288,7 @@ pub async fn put_config(
         }
     }
 
-    if fs::write(&req.file, &content).is_err() {
+    if write_atomic(Path::new(&req.file), &content).await.is_err() {
         return api_error("Write error");
     }
     api_ok()
@@ -278,7 +311,7 @@ pub async fn post_config(State(state): State<AppState>, Json(req): Json<ConfigRe
     } else {
         req.content
     };
-    if fs::write(&req.file, content).is_err() {
+    if write_atomic(Path::new(&req.file), &content).await.is_err() {
         return api_error("Write error");
     }
     api_ok()
@@ -584,7 +617,7 @@ async fn apply_mihomo_hot_reload(
     let creds = parse_mihomo_api_creds(&creds_source);
 
     let previous = tokio::fs::read_to_string(file).await.ok();
-    if let Err(error) = tokio::fs::write(file, content).await {
+    if let Err(error) = write_atomic(Path::new(file), content).await {
         return api_error(format!("Write error: {error}"));
     }
 
@@ -628,10 +661,7 @@ async fn apply_mihomo_hot_reload(
         return api_ok();
     }
 
-    if status != StatusCode::BAD_REQUEST {
-        return api_error(HOT_RELOAD_UNAVAILABLE);
-    }
-
+    // The core answered and rejected or failed the config: roll the file back so disk matches the reported error.
     let body = response.text().await.unwrap_or_default();
     let message = serde_json::from_str::<MihomoError>(&body).map_or(body, |error| error.message);
     let detail = match message.trim() {
@@ -641,16 +671,40 @@ async fn apply_mihomo_hot_reload(
     log("ERROR", format!("Ошибка Mihomo: {detail}"));
 
     if let Some(old) = previous {
-        _ = tokio::fs::write(file, old).await;
+        _ = write_atomic(Path::new(file), &old).await;
     } else {
         _ = tokio::fs::remove_file(file).await;
     }
-    api_error(format!("Validation failed: {detail}"))
+    if status == StatusCode::BAD_REQUEST {
+        api_error(format!("Validation failed: {detail}"))
+    } else {
+        api_error(format!("Hot reload failed: {detail}"))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn write_atomic_keeps_permissions_and_follows_symlink() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = std::env::temp_dir().join(format!("xkeen-write-atomic-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("real.json");
+        let link = dir.join("link.json");
+        std::fs::write(&target, "old").unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(&target, &link).unwrap();
+
+        write_atomic(&link, "new").await.unwrap();
+
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o600);
+        assert!(!dir.join(".real.json.tmp").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     fn req(file: &str, content: &str) -> ConfigReq {
         ConfigReq {

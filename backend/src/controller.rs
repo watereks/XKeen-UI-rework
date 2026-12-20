@@ -339,6 +339,13 @@ pub async fn post_control(State(state): State<AppState>, Json(req): Json<Control
     let _writer = crate::configs::CONFIG_WRITER.lock().await;
     match req.action.as_str() {
         "switchCore" => {
+            if !CORE_NAMES.contains(&req.core.as_str()) {
+                return Json(ApiResponse {
+                    success: false,
+                    error: Some("Неизвестное ядро".into()),
+                    data: None,
+                });
+            }
             let old = state.core.read().unwrap().name.clone();
             if old == req.core {
                 return Json(ApiResponse {

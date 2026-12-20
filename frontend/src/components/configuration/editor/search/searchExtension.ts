@@ -232,11 +232,11 @@ export class MatchIndex {
 export function searchThemeSpec(isDarkTheme: boolean): ThemeSpec {
   return {
     '.cm-searchMatch': {
-      backgroundColor: isDarkTheme ? 'rgba(234,179,8,0.28)' : '#fef08a',
+      backgroundColor: isDarkTheme ? 'rgba(255,255,255,0.18)' : '#e5e5e5',
     },
     '.cm-searchMatch.cm-searchMatch-selected': {
-      backgroundColor: isDarkTheme ? 'rgba(249,115,22,0.6)' : '#fdba74',
-      outline: `1px solid ${isDarkTheme ? 'rgba(249,115,22,0.6)' : '#fdba74'}`,
+      backgroundColor: isDarkTheme ? 'rgba(255,255,255,0.35)' : '#a3a3a3',
+      outline: `1px solid ${isDarkTheme ? 'rgba(255,255,255,0.35)' : '#a3a3a3'}`,
     },
     '.cm-panels': {
       backgroundColor: 'transparent',
@@ -244,9 +244,9 @@ export function searchThemeSpec(isDarkTheme: boolean): ThemeSpec {
       border: 'none',
     },
     '.cm-panels.cm-panels-bottom': {
-      backgroundColor: isDarkTheme ? '#0f172a' : '#f8fafc',
-      color: isDarkTheme ? '#c0caf5' : '#0f172a',
-      borderTop: `1px solid ${isDarkTheme ? '#334155' : '#cbd5e1'}`,
+      backgroundColor: isDarkTheme ? '#0a0a0a' : '#fafafa',
+      color: isDarkTheme ? '#e5e5e5' : '#171717',
+      borderTop: `1px solid ${isDarkTheme ? '#262626' : '#e5e5e5'}`,
       zIndex: '1',
     },
     '.cm-panels.cm-panels-top': {

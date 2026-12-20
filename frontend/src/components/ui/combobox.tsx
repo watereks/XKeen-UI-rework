@@ -69,8 +69,8 @@ function ComboboxTrigger({ className, variant, children, ...props }: ComboboxPri
           ),
         variant === 'blue' &&
           cn(
-            'border-blue-500/40! data-popup-open:border-[#60a5fa]! data-popup-open:shadow-[0_0_0_3px_rgba(59,130,246,0.15)]!',
-            !open && 'hover:bg-blue-500/10!'
+            'border-border! data-popup-open:border-ring! data-popup-open:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ring)_15%,transparent)]!',
+            !open && 'hover:bg-accent!'
           ),
         className
       )}
@@ -100,8 +100,8 @@ function ComboboxInput({
   children,
   disabled = false,
   fullWidth = false,
-  openBorderColor = '#60a5fa',
-  openShadowColor = 'rgba(59,130,246,0.15)',
+  openBorderColor = 'var(--ring)',
+  openShadowColor = 'color-mix(in oklab, var(--ring) 15%, transparent)',
   showTrigger = true,
   showClear = false,
   ...props
@@ -216,7 +216,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.25 pr-1.5 pl-8 text-sm outline-hidden select-none focus:bg-(--menu-active-bg) focus:font-semibold focus:text-[#60a5fa] data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-(--menu-active-bg) data-highlighted:font-semibold data-highlighted:text-[#60a5fa] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
+        'focus:text-foreground data-highlighted:text-foreground relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.25 pr-1.5 pl-8 text-sm outline-hidden select-none focus:bg-(--menu-active-bg) focus:font-semibold data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-(--menu-active-bg) data-highlighted:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
         className
       )}
       {...props}

@@ -10,7 +10,7 @@ body:
           required: true
         - label: Проблема не связана с работой XKeen
           required: true
-        - label: Проблема связана исключительно с панелью XKeen UI
+        - label: Проблема связана исключительно с панелью XKeen UI Rework
           required: true
         - label: С FAQ ознакомлен(а) и решение по проблеме там отсутствует
           required: true
@@ -18,7 +18,7 @@ body:
   - type: textarea
     attributes:
       label: Информация об устройстве
-      placeholder: Вывод команды xkeen-ui -v
+      placeholder: Вывод команды xkeen-ui-rework -v
     validations:
       required: true
 
@@ -38,4 +38,4 @@ body:
   - type: textarea
     attributes:
       label: Лог ошибок (при необходимости)
-      placeholder: Находится в /opt/var/log/xkeen-ui.log
+      placeholder: Находится в /opt/var/log/xkeen-ui-rework.log

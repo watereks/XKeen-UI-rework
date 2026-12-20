@@ -22,10 +22,10 @@ export function CommentsWarningModal() {
 
   return (
     <Dialog open={modals.showCommentsWarningModal} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-sm bg-[#0F1629]">
+      <DialogContent className="bg-card max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 pb-3">
-            <IconAlertTriangle size={23} className="text-amber-400" />
+            <IconAlertTriangle size={23} className="text-amber-600 dark:text-amber-400" />
             Предупреждение
           </DialogTitle>
           <DialogDescription>

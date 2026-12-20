@@ -332,7 +332,7 @@ export function SearchPanel({ handle, replaceEnabled = true }: Props) {
                       <InputGroupButton
                         aria-pressed={state.query.caseSensitive}
                         aria-label="Учитывать регистр"
-                        className="font-mono text-[11px] hover:bg-transparent! active:translate-y-0 aria-pressed:text-blue-400 aria-pressed:hover:text-blue-400"
+                        className="aria-pressed:text-foreground aria-pressed:hover:text-foreground font-mono text-[11px] hover:bg-transparent! active:translate-y-0"
                         onClick={toggleCaseSensitive}
                       >
                         Aa

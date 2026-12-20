@@ -86,7 +86,7 @@ impl LiveResolver {
                 let url = api_relay::build_url("http", "127.0.0.1", "80", &path, None);
                 let client = reqwest::Client::builder()
                     .unix_socket(socket_path.clone())
-                    .user_agent("XKeen-UI")
+                    .user_agent("XKeen-UI-Rework")
                     .timeout(RESOLVE_TIMEOUT)
                     .build()
                     .map_err(|e| e.to_string())?;

@@ -1,7 +1,10 @@
+import { getAppState } from './store'
+
 // Restarts the page when the user returns to the tab after it has been
 // hidden (PWA/browser minimized or switched away) for longer than the
 // threshold. Only applies to mobile devices, where suspended network
 // connections and stale state are common after being backgrounded.
+// Skipped while there are unsaved config drafts.
 
 const HIDE_THRESHOLD_MS = 60_000
 
@@ -20,7 +23,7 @@ function onVisibilityChange() {
   } else if (document.visibilityState === 'visible' && hiddenAt > 0) {
     const hiddenFor = Date.now() - hiddenAt
     hiddenAt = 0
-    if (hiddenFor > HIDE_THRESHOLD_MS) {
+    if (hiddenFor > HIDE_THRESHOLD_MS && !getAppState().configs.some((config) => config.isDirty)) {
       window.location.reload()
     }
   }

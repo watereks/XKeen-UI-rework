@@ -586,7 +586,7 @@ async fn execute_request(socket_name: &str, params: PingParams) -> PingResult {
         "close"
     };
     let request = format!(
-        "HEAD {path} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: XKeen-UI\r\nConnection: {connection}\r\n\r\n"
+        "HEAD {path} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: XKeen-UI-Rework\r\nConnection: {connection}\r\n\r\n"
     );
 
     let connect_plain = move || async move {

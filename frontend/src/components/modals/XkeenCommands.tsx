@@ -404,7 +404,7 @@ export function XkeenCommandsModal({ open, onOpenChange }: Props) {
                     Выполняется
                   </Badge>
                 ) : result === true ? (
-                  <Badge className="shrink-0 gap-1.5 bg-emerald-500/15 text-emerald-400">
+                  <Badge className="shrink-0 gap-1.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                     <IconCircleCheck className="size-3" />
                     Готово
                   </Badge>

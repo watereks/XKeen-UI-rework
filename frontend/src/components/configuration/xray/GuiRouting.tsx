@@ -103,13 +103,13 @@ const LEAST_LOAD_FIELDS = [
 const NO_SPINNERS_CLASS =
   '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
 const ADD_BUTTON_CLASS =
-  'text-muted-foreground border-ring/60 hover:border-chart-2 mt-1 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 py-2.5 text-sm font-medium transition-colors hover:border-solid hover:text-[#60a5fa]'
+  'text-muted-foreground border-ring/60 hover:border-chart-2 mt-1 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 py-2.5 text-sm font-medium transition-colors hover:border-solid hover:text-foreground'
 
 function delayColor(delay: number | null): string {
-  if (!delay) return 'text-red-400'
-  if (delay < 300) return 'text-green-400'
-  if (delay < 600) return 'text-yellow-300'
-  return 'text-red-400'
+  if (!delay) return 'text-red-600 dark:text-red-400'
+  if (delay < 300) return 'text-green-600 dark:text-green-400'
+  if (delay < 600) return 'text-yellow-600 dark:text-yellow-300'
+  return 'text-red-600 dark:text-red-400'
 }
 
 function formatEntryTime(time: string): string {
@@ -256,7 +256,6 @@ export function GuiRouting({ editorRef, configs, activeConfigIndex }: Props) {
       if (typeof tag === 'string' && tag) return tag
     }
     return `#${(editing?.index ?? 0) + 1}`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing])
 
   const getCardRef = useCallback((index: number) => {
@@ -505,10 +504,10 @@ export function GuiRouting({ editorRef, configs, activeConfigIndex }: Props) {
     <Tabs value={tab} onValueChange={setTab} className="absolute inset-x-0 inset-y-2.5 flex-col sm:inset-y-4">
       <div className="flex shrink-0 items-center gap-2 px-2.5 sm:px-4">
         <TabsList>
-          <TabsTrigger value="rules" className="dark:data-[state=active]:bg-input-background! data-[state=active]:bg-white!">
+          <TabsTrigger value="rules" className="dark:data-[state=active]:bg-input-background! data-[state=active]:bg-background!">
             Роутинг
           </TabsTrigger>
-          <TabsTrigger value="balancers" className="dark:data-[state=active]:bg-input-background! data-[state=active]:bg-white!">
+          <TabsTrigger value="balancers" className="dark:data-[state=active]:bg-input-background! data-[state=active]:bg-background!">
             Балансеры
           </TabsTrigger>
         </TabsList>
@@ -809,7 +808,9 @@ function OutboundCombobox({
                       {entry.delay ? `${entry.delay}ms` : '—'}
                     </span>
                   </div>
-                  {entry.error && <span className="line-clamp-2 max-w-64 text-xs break-words text-red-400/80">{entry.error}</span>}
+                  {entry.error && (
+                    <span className="line-clamp-2 max-w-64 text-xs break-words text-red-600/80 dark:text-red-400/80">{entry.error}</span>
+                  )}
                 </div>
               ))}
             </div>
@@ -847,7 +848,7 @@ function OutboundCombobox({
           </ComboboxValue>
         </span>
       </ComboboxTrigger>
-      <ComboboxContent className={green ? 'border-emerald-400/40' : 'border-blue-500/40'}>
+      <ComboboxContent className={green ? 'border-emerald-400/40' : 'border-border'}>
         <ComboboxInput
           fullWidth
           showTrigger={false}
@@ -870,7 +871,7 @@ function OutboundCombobox({
                   'w-full',
                   isNone && 'text-muted-foreground',
                   green &&
-                    'focus:bg-emerald-500/10 focus:text-emerald-400 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-400'
+                    'focus:bg-emerald-500/10 focus:text-emerald-600 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-600 dark:focus:text-emerald-400 dark:data-highlighted:text-emerald-400'
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{isNone ? (noneLabel ?? tag) : tag}</span>
@@ -999,7 +1000,7 @@ const RuleCard = memo(
         ref={ref}
         className={cn(
           'bg-input-background flex flex-col gap-2 rounded-xl border p-3 transition-all duration-150 select-none',
-          isDragging ? 'scale-[0.99] border-[#60a5fa] opacity-80' : 'border-border'
+          isDragging ? 'border-ring scale-[0.99] opacity-80' : 'border-border'
         )}
       >
         {/* Header */}
@@ -1070,7 +1071,7 @@ const RuleCard = memo(
                         size="icon-sm"
                         aria-label="Удалить правило"
                         disabled={isDragging}
-                        className="rounded-md p-1 transition-colors hover:text-red-400"
+                        className="rounded-md p-1 transition-colors hover:text-red-600 dark:hover:text-red-400"
                       />
                     }
                   >
@@ -1141,16 +1142,16 @@ const RuleCard = memo(
                       const active = getBadges(rule[fieldName]).includes(opt)
                       const colors: Record<string, { a: string; i: string }> = {
                         inboundTag: {
-                          a: 'text-green-400 bg-green-400/15 border-none rounded-sm',
-                          i: 'text-green-400/25 bg-green-400/3 border-none rounded-sm hover:bg-green-400/15',
+                          a: 'text-green-600 dark:text-green-400 bg-green-400/15 border-none rounded-sm',
+                          i: 'text-green-600/25 dark:text-green-400/25 bg-green-400/3 border-none rounded-sm hover:bg-green-400/15',
                         },
                         protocol: {
-                          a: 'text-purple-400 bg-purple-400/15 border-none rounded-sm',
-                          i: 'text-purple-400/25 bg-purple-400/3 border-none rounded-sm hover:bg-purple-400/15',
+                          a: 'text-foreground bg-muted border-none rounded-sm',
+                          i: 'text-muted-foreground/50 bg-muted border-none rounded-sm hover:bg-accent',
                         },
                         network: {
-                          a: 'text-blue-400 bg-blue-400/15 border-none rounded-sm',
-                          i: 'text-blue-400/25 bg-blue-400/3 border-none rounded-sm hover:bg-blue-400/15',
+                          a: 'text-foreground bg-muted border-none rounded-sm',
+                          i: 'text-muted-foreground/50 bg-muted border-none rounded-sm hover:bg-accent',
                         },
                       }
                       const c = colors[fieldName] || {
@@ -1208,12 +1209,14 @@ const RuleCard = memo(
               variant={isBalancer ? 'green' : 'blue'}
               className={cn(
                 'min-w-34 shrink-0 font-bold',
-                isBalancer ? 'text-emerald-400 [&>svg]:text-emerald-400/60' : 'text-blue-400 [&>svg]:text-blue-400/60'
+                isBalancer
+                  ? 'text-emerald-600 dark:text-emerald-400 [&>svg]:text-emerald-600/60 dark:[&>svg]:text-emerald-400/60'
+                  : 'text-foreground [&>svg]:text-muted-foreground'
               )}
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper" className={isBalancer ? 'border-emerald-400/40' : 'border-blue-500/40'}>
+            <SelectContent position="popper" className={isBalancer ? 'border-emerald-400/40' : 'border-border'}>
               <SelectGroup>
                 <SelectItem value="outboundTag" variant={isBalancer ? 'green' : undefined} className="font-medium">
                   outboundTag
@@ -1295,16 +1298,16 @@ function BadgeInput({ badges, placeholder, fieldType, onAdd, onRemove, onRemoveF
     fieldType === 'selector'
       ? 'text-teal-400 bg-teal-400/15 border-none rounded-sm'
       : fieldType === 'domain'
-        ? 'text-red-400 bg-red-400/15 border-none rounded-sm'
+        ? 'text-red-600 dark:text-red-400 bg-red-400/15 border-none rounded-sm'
         : fieldType === 'ip'
-          ? 'text-blue-400 bg-blue-400/15 border-none rounded-sm'
+          ? 'text-foreground bg-muted border-none rounded-sm'
           : fieldType === 'sourceIP'
-            ? 'text-purple-400 bg-purple-400/15 border-none rounded-sm'
-            : 'text-yellow-400 bg-yellow-400/15 border-none rounded-sm'
+            ? 'text-foreground bg-muted border-none rounded-sm'
+            : 'text-foreground bg-muted border-none rounded-sm'
 
   return (
     <div
-      className="border-border bg-input-background relative flex min-h-9 cursor-text flex-wrap items-center gap-1 rounded-md border px-1 py-1 pr-7 transition-colors focus-within:border-[#60a5fa]"
+      className="border-border bg-input-background focus-within:border-ring relative flex min-h-9 cursor-text flex-wrap items-center gap-1 rounded-md border px-1 py-1 pr-7 transition-colors"
       onClick={() => {
         if (editingIndex === null) inputRef.current?.focus()
       }}
@@ -1553,7 +1556,7 @@ const BalancerCard = forwardRef<HTMLDivElement, BalancerCardProps>(function Bala
       ref={ref}
       className={cn(
         'bg-input-background flex flex-col gap-2 rounded-xl border p-3 transition-all duration-150 select-none',
-        isDragging ? 'scale-[0.99] border-[#60a5fa] opacity-80' : 'border-border'
+        isDragging ? 'border-ring scale-[0.99] opacity-80' : 'border-border'
       )}
     >
       <div className="flex items-center gap-1">
@@ -1595,7 +1598,7 @@ const BalancerCard = forwardRef<HTMLDivElement, BalancerCardProps>(function Bala
                       size="icon-sm"
                       aria-label="Удалить балансер"
                       disabled={isDragging}
-                      className="rounded-md p-1 transition-colors hover:text-red-400"
+                      className="rounded-md p-1 transition-colors hover:text-red-600 dark:hover:text-red-400"
                     />
                   }
                 >
@@ -1723,7 +1726,7 @@ const BalancerCard = forwardRef<HTMLDivElement, BalancerCardProps>(function Bala
                                 onClick={() => patchCost(position, { regexp: !cost.regexp })}
                                 className={cn(
                                   'h-7 cursor-pointer rounded-[calc(var(--radius)-5px)] px-2 text-xs font-medium transition-colors',
-                                  cost.regexp ? 'bg-yellow-400/15 text-yellow-400' : 'text-yellow-400/25 hover:bg-yellow-400/15'
+                                  cost.regexp ? 'bg-muted text-foreground' : 'text-muted-foreground/50 hover:bg-accent'
                                 )}
                               />
                             }
@@ -1780,9 +1783,9 @@ const BalancerCard = forwardRef<HTMLDivElement, BalancerCardProps>(function Bala
       )}
 
       <div className="flex items-center gap-2">
-        <span className="bg-input-background flex h-9 min-w-34 shrink-0 items-center rounded-md border border-blue-500/40 px-2.5 text-sm font-bold text-blue-400 shadow-xs">
+        <span className="bg-input-background border-border text-foreground flex h-9 min-w-34 shrink-0 items-center rounded-md border px-2.5 text-sm font-bold shadow-xs">
           fallbackTag
-          <InfoIcon text={BALANCER_INFO.fallbackTag} ariaLabel="Подробнее: fallbackTag" className="ml-auto text-blue-400/40" />
+          <InfoIcon text={BALANCER_INFO.fallbackTag} ariaLabel="Подробнее: fallbackTag" className="text-muted-foreground ml-auto" />
         </span>
         <div className="min-w-0 flex-1">
           <OutboundCombobox

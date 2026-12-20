@@ -9,13 +9,22 @@ pub async fn get_settings(State(state): State<AppState>) -> impl IntoResponse {
     )
 }
 
-pub async fn patch_settings(State(state): State<AppState>, Json(patch): Json<serde_json::Value>) -> impl IntoResponse {
+pub async fn patch_settings(
+    State(state): State<AppState>, Json(mut patch): Json<serde_json::Value>,
+) -> impl IntoResponse {
     let _guard = state.app_config_lock.lock().await;
-    let mut file_json = tokio::fs::read_to_string(APP_CONFIG)
-        .await
-        .ok()
-        .and_then(|c| serde_json::from_str(&c).ok())
-        .unwrap_or(serde_json::json!({}));
+    let mut file_json = match tokio::fs::read_to_string(APP_CONFIG).await {
+        Ok(content) => serde_json::from_str(&content).unwrap_or_else(|_| {
+            crate::quarantine_corrupt_settings(APP_CONFIG);
+            serde_json::json!({})
+        }),
+        Err(_) => serde_json::json!({}),
+    };
+
+    if let Some(auth) = patch.get_mut("auth").and_then(|a| a.as_object_mut()) {
+        auth.remove("password_hash");
+        auth.remove("session_ids");
+    }
 
     let patch_sets_tz = patch.get("log").and_then(|l| l.get("timezone")).is_some();
 

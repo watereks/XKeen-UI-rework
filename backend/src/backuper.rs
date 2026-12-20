@@ -1,5 +1,8 @@
+use crate::configs::{CONFIG_WRITER, write_atomic};
 use crate::logger::log;
-use crate::types::{APP_CONFIG, ApiResponse, AppState, MIHOMO_CONF_DIR, XKEEN_CONF_DIR, XRAY_CONF_DIR};
+use crate::types::{
+    APP_CONFIG, APP_CONFIG_PREVIOUS, ApiResponse, AppSettings, AppState, MIHOMO_CONF_DIR, XKEEN_CONF_DIR, XRAY_CONF_DIR,
+};
 use axum::Json;
 use axum::extract::State;
 use axum::response::IntoResponse;
@@ -11,6 +14,7 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 use tar::{Archive, Builder};
+use tokio::runtime::Handle;
 
 fn mtime_string(time: Result<SystemTime, std::io::Error>, tz: i32) -> String {
     let secs = time
@@ -27,8 +31,9 @@ fn mtime_string(time: Result<SystemTime, std::io::Error>, tz: i32) -> String {
 }
 
 const BACKUP_DIR: &str = "/opt/backups";
-const BACKUP_SUFFIX: &str = "xkeen-ui.tar";
-const CONTENT_ORDER: [&str; 4] = ["xkeen", "xkeen-ui", "xray", "mihomo"];
+const BACKUP_SUFFIX: &str = "xkeen-ui-rework.tar";
+const LEGACY_BACKUP_SUFFIX: &str = "xkeen-ui.tar";
+const CONTENT_ORDER: [&str; 4] = ["xkeen", "xkeen-ui-rework", "xray", "mihomo"];
 
 #[derive(Serialize)]
 struct BackupListData {
@@ -52,8 +57,8 @@ struct BackupItem {
 struct BackupContentFiles {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     xkeen: Vec<String>,
-    #[serde(rename = "xkeen-ui", skip_serializing_if = "Vec::is_empty")]
-    xkeen_ui: Vec<String>,
+    #[serde(rename = "xkeen-ui-rework", skip_serializing_if = "Vec::is_empty")]
+    xkeen_ui_rework: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     xray: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -64,7 +69,7 @@ impl BackupContentFiles {
     fn insert(&mut self, key: &str, file: String) {
         match key {
             "xkeen" => self.xkeen.push(file),
-            "xkeen-ui" => self.xkeen_ui.push(file),
+            "xkeen-ui-rework" => self.xkeen_ui_rework.push(file),
             "xray" => self.xray.push(file),
             "mihomo" => self.mihomo.push(file),
             _ => unreachable!("unknown backup content: {key}"),
@@ -73,7 +78,7 @@ impl BackupContentFiles {
 
     fn sort(&mut self) {
         self.xkeen.sort();
-        self.xkeen_ui.sort();
+        self.xkeen_ui_rework.sort();
         self.xray.sort();
         self.mihomo.sort();
     }
@@ -124,12 +129,36 @@ pub async fn put_backup(State(state): State<AppState>) -> impl IntoResponse {
     .await
 }
 
-pub async fn post_backup(Json(req): Json<BackupReq>) -> impl IntoResponse {
+pub async fn post_backup(State(state): State<AppState>, Json(req): Json<BackupReq>) -> impl IntoResponse {
+    let _writer = CONFIG_WRITER.lock().await;
+    let settings = state.settings.clone();
     run_blocking(
-        tokio::task::spawn_blocking(move || restore_backup_sync(&req.name, req.contents).map(|_| None::<()>)),
+        tokio::task::spawn_blocking(move || {
+            let restored = restore_backup_sync(&req.name, req.contents)?;
+            if restored.contains("xkeen-ui-rework") {
+                reload_settings(&settings);
+            }
+            Ok::<Option<()>, String>(None)
+        }),
         "Не удалось восстановить бэкап",
     )
     .await
+}
+
+fn reload_settings(settings: &std::sync::RwLock<AppSettings>) {
+    let loaded = fs::read_to_string(APP_CONFIG)
+        .map_err(|e| e.to_string())
+        .and_then(|content| serde_json::from_str::<AppSettings>(&content).map_err(|e| e.to_string()));
+    match loaded {
+        Ok(mut loaded) => {
+            loaded.normalize_proxies();
+            *settings.write().unwrap() = loaded;
+        }
+        Err(e) => log(
+            "ERROR",
+            format!("Не удалось перечитать настройки после восстановления: {e}"),
+        ),
+    }
 }
 
 pub async fn delete_backup(Json(req): Json<BackupReq>) -> impl IntoResponse {
@@ -246,7 +275,7 @@ fn create_backup_sync(tz: i32) -> Result<BackupItem, String> {
     })
 }
 
-fn restore_backup_sync(name: &str, requested_contents: Option<Vec<String>>) -> Result<(), String> {
+fn restore_backup_sync(name: &str, requested_contents: Option<Vec<String>>) -> Result<HashSet<&'static str>, String> {
     let backup_path = resolve_backup_path(name)?;
     let requested_contents = normalize_requested_contents(requested_contents)?;
     validate_backup_entries(&backup_path)?;
@@ -280,8 +309,11 @@ fn restore_backup_sync(name: &str, requested_contents: Option<Vec<String>>) -> R
             fs::create_dir_all(parent).map_err(io_error)?;
         }
 
-        let mut output = File::create(&target).map_err(io_error)?;
-        io::copy(&mut entry, &mut output).map_err(io_error)?;
+        let mut bytes = Vec::new();
+        io::copy(&mut entry, &mut bytes).map_err(io_error)?;
+        Handle::current()
+            .block_on(write_atomic(&target, &bytes))
+            .map_err(io_error)?;
 
         #[cfg(unix)]
         if let Ok(mode) = entry.header().mode() {
@@ -294,7 +326,7 @@ fn restore_backup_sync(name: &str, requested_contents: Option<Vec<String>>) -> R
 
     validate_restored_contents(&requested_contents, &restored_contents)?;
     log("INFO", restore_log_message(&backup_path, &requested_contents));
-    Ok(())
+    Ok(restored_contents)
 }
 
 fn delete_backup_sync(name: &str) -> Result<(), String> {
@@ -469,12 +501,16 @@ fn normalize_entry_path(path: &Path) -> Result<String, &'static str> {
 }
 
 fn archive_relative_to_target(relative: &str) -> Option<PathBuf> {
-    detect_content_key(relative).map(|_| PathBuf::from(format!("/{relative}")))
+    detect_content_key(relative)?;
+    if relative == APP_CONFIG_PREVIOUS.trim_start_matches('/') {
+        return Some(PathBuf::from(APP_CONFIG));
+    }
+    Some(PathBuf::from(format!("/{relative}")))
 }
 
 fn detect_content_key(relative: &str) -> Option<&'static str> {
-    if relative == APP_CONFIG.trim_start_matches('/') {
-        return Some("xkeen-ui");
+    if relative == APP_CONFIG.trim_start_matches('/') || relative == APP_CONFIG_PREVIOUS.trim_start_matches('/') {
+        return Some("xkeen-ui-rework");
     }
 
     let check_prefix = |prefix: &str, exts: &[&str]| {
@@ -564,7 +600,7 @@ fn collect_backup_content<'a>(paths: impl Iterator<Item = &'a str>) -> BackupCon
 fn content_label(content: &str) -> &'static str {
     match content {
         "xkeen" => "XKeen",
-        "xkeen-ui" => "XKeen UI",
+        "xkeen-ui-rework" => "XKeen UI Rework",
         "xray" => "Xray",
         "mihomo" => "Mihomo",
         _ => unreachable!("unknown backup content: {content}"),
@@ -576,7 +612,7 @@ fn content_file_name(key: &str, relative: &str) -> String {
         "xkeen" => strip_content_prefix(relative, XKEEN_CONF_DIR),
         "xray" => strip_content_prefix(relative, XRAY_CONF_DIR),
         "mihomo" => strip_content_prefix(relative, MIHOMO_CONF_DIR),
-        "xkeen-ui" => Path::new(relative)
+        "xkeen-ui-rework" => Path::new(relative)
             .file_name()
             .and_then(|v| v.to_str())
             .unwrap_or(relative)
@@ -625,7 +661,7 @@ fn io_error(error: io::Error) -> String {
 }
 
 fn is_backup_name(name: Option<&str>) -> bool {
-    name.is_some_and(|v| v.ends_with(BACKUP_SUFFIX))
+    name.is_some_and(|v| v.ends_with(BACKUP_SUFFIX) || v.ends_with(LEGACY_BACKUP_SUFFIX))
 }
 
 fn backup_now(tz: i32) -> DateTime<FixedOffset> {
@@ -634,4 +670,23 @@ fn backup_now(tz: i32) -> DateTime<FixedOffset> {
 
 fn backup_offset(tz: i32) -> FixedOffset {
     FixedOffset::east_opt(tz.clamp(-12, 14) * 3600).unwrap()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_settings_entry_restores_to_current_config_path() {
+        let legacy = APP_CONFIG_PREVIOUS.trim_start_matches('/');
+        assert_eq!(detect_content_key(legacy), Some("xkeen-ui-rework"));
+        assert_eq!(archive_relative_to_target(legacy), Some(PathBuf::from(APP_CONFIG)));
+    }
+
+    #[test]
+    fn lists_legacy_and_current_backup_names() {
+        assert!(is_backup_name(Some("2026-01-01_00-00-00_xkeen-ui.tar")));
+        assert!(is_backup_name(Some("2026-01-01_00-00-00_xkeen-ui-rework.tar")));
+        assert!(!is_backup_name(Some("2026-01-01_00-00-00_other.tar")));
+    }
 }

@@ -11,7 +11,7 @@ const LOG_LEVELS = ['none', 'error', 'warning', 'info', 'debug'] as const
 type LogLevel = (typeof LOG_LEVELS)[number]
 
 const LEVEL_COLOR: Record<LogLevel, string> = {
-  none: '#ffffff',
+  none: '#737373',
   error: '#22c55e',
   warning: '#eab308',
   info: '#f97316',
@@ -231,7 +231,7 @@ function PathButton({ label, active, onClick }: { label: string; active: boolean
       className={cn(
         'h-11 cursor-pointer truncate rounded-lg border px-4 text-sm font-medium transition-all',
         active
-          ? 'border-chart-2 bg-blue-500/10 text-blue-400'
+          ? 'border-chart-2 bg-muted text-foreground'
           : 'border-border bg-card text-muted-foreground hover:border-chart-2 hover:text-foreground'
       )}
     >

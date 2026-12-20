@@ -13,11 +13,9 @@ function isMobileViewport() {
 
 function TooltipProvider({
   delayDuration = 0,
-  skipDelayDuration,
   ...props
 }: Omit<React.ComponentProps<typeof TooltipPrimitive.Provider>, 'delay'> & {
   delayDuration?: number
-  skipDelayDuration?: number
 }) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delayDuration} {...props} />
 }
@@ -117,7 +115,7 @@ function TooltipContent({
                 className="text-background/70 hover:bg-background/10 hover:text-background size-6 shrink-0"
                 onClick={handleCopy}
               >
-                {copied ? <IconCheck size={13} className="text-green-400" /> : <IconCopy size={13} />}
+                {copied ? <IconCheck size={13} className="text-green-600 dark:text-green-400" /> : <IconCopy size={13} />}
               </Button>
             </div>
           ) : (

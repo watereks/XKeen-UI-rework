@@ -75,12 +75,18 @@ export function CoreManageModal({ onSwitchCore, onOpenUpdate }: Props) {
                           <span className="text-sm font-medium">{core.label}</span>
                         </span>
                         {isActive && (
-                          <Badge variant="outline" className="rounded-sm border-none bg-green-500/10 px-2 text-xs text-green-400">
+                          <Badge
+                            variant="outline"
+                            className="rounded-sm border-none bg-green-500/10 px-2 text-xs text-green-600 dark:text-green-400"
+                          >
                             Активно
                           </Badge>
                         )}
                         {!isInstalled && (
-                          <Badge variant="outline" className="rounded-sm border-none bg-red-500/10 px-2 text-xs text-red-400">
+                          <Badge
+                            variant="outline"
+                            className="rounded-sm border-none bg-red-500/10 px-2 text-xs text-red-600 dark:text-red-400"
+                          >
                             Не установлено
                           </Badge>
                         )}
@@ -116,7 +122,7 @@ export function CoreManageModal({ onSwitchCore, onOpenUpdate }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <IconAlertCircle size={18} className="text-amber-400" /> Внимание
+              <IconAlertCircle size={18} className="text-amber-600 dark:text-amber-400" /> Внимание
             </AlertDialogTitle>
             <AlertDialogDescription>
               Управление DNS активно, при переключении ядра может пропасть доступ в интернет. Продолжить?

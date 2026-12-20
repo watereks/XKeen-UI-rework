@@ -632,13 +632,13 @@ export function ImportAmneziaModal({ onAddToConfig }: Props) {
               <div className="border-border bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
                 <div className="border-border bg-muted/30 flex w-full shrink-0 items-center justify-between border-b px-3 py-1">
                   <div>
-                    <Badge className="bg-blue-500/10! px-2 pt-2.25 pb-2.5 text-[10px] tracking-wider text-blue-400">
+                    <Badge className="bg-muted! text-foreground px-2 pt-2.25 pb-2.5 text-[10px] tracking-wider">
                       WIREGUARD / AMNEZIAWG
                     </Badge>
 
                     {detectedVersion && (
                       <Badge
-                        className="ml-2 bg-green-500/10! px-2 pt-2.25 pb-2.5 text-[10px] tracking-wider text-green-400"
+                        className="ml-2 bg-green-500/10! px-2 pt-2.25 pb-2.5 text-[10px] tracking-wider text-green-600 dark:text-green-400"
                         variant={detectedVersion.confidence === 'exact' ? 'default' : 'secondary'}
                       >
                         AWG {detectedVersion.version} {detectedVersion.confidence === 'minimum' && '+'}

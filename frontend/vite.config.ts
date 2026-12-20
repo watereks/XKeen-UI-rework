@@ -13,17 +13,17 @@ export default defineConfig(() => {
     server: {
       proxy: {
         '/api': {
-          target: `http://192.168.1.1:1000`,
+          target: `http://192.168.1.1:1010`,
           changeOrigin: true,
           ws: true,
         },
-        '/ws': { target: `ws://192.168.1.1:1000`, ws: true },
+        '/ws': { target: `ws://192.168.1.1:1010`, ws: true },
         '/clash': {
-          target: `http://192.168.1.1:1000`,
+          target: `http://192.168.1.1:1010`,
           changeOrigin: true,
         },
         '/clash-ws': {
-          target: `ws://192.168.1.1:1000`,
+          target: `ws://192.168.1.1:1010`,
           ws: true,
           changeOrigin: true,
         },

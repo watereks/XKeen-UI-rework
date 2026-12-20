@@ -1,4 +1,4 @@
-### XKeen UI
+### XKeen UI Rework
 
 - [Главная](Home)
 - [Руководство](Guide)
@@ -6,4 +6,4 @@
 
 ---
 
-[Релизы](https://github.com/zxc-rv/XKeen-UI/releases) · [Issues](https://github.com/zxc-rv/XKeen-UI/issues)
+[Релизы](https://github.com/watereks/XKeen-UI-rework/releases) · [Issues](https://github.com/watereks/XKeen-UI-rework/issues)

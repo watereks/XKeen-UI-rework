@@ -44,10 +44,10 @@ import { clashFetch } from '../../../lib/api'
 import { fetchClashProxies, getConnections, showToast, useProxiesStore, useSettings } from '../../../lib/store'
 import { DEFAULT_PING_TEST_TIMEOUT, DEFAULT_PING_TEST_URL, type ProxyProvider } from '../../../lib/types'
 
-const ACTIVE_CARD_CLASSES = 'border-[#60a5fa] bg-linear-to-b from-blue-500/25 to-blue-500/15'
-const HOVER_CARD_CLASSES = 'hover:border-[#60a5fa] hover:bg-linear-to-b hover:from-blue-500/15 hover:to-blue-500/5'
-const DEAD_CARD_CLASSES = 'border-ring/40 bg-[linear-gradient(135deg,rgba(239,68,68,0.06)_0%,transparent_50%)]'
-const DEAD_HOVER_CARD_CLASSES = 'hover:bg-linear-to-b hover:from-red-500/10 hover:to-red-500/5'
+const ACTIVE_CARD_CLASSES = 'border-primary bg-accent'
+const HOVER_CARD_CLASSES = 'hover:border-primary hover:bg-accent/50'
+const DEAD_CARD_CLASSES = 'border-ring/40 bg-red-500/5'
+const DEAD_HOVER_CARD_CLASSES = 'hover:bg-red-500/10'
 
 interface ProxyHistory {
   time: string
@@ -95,6 +95,7 @@ interface Props {
   onCollapsedStateChange?: (collapsed: boolean) => void
 }
 
+const NO_PROXIES: string[] = []
 const NO_DELAY_TYPES = new Set(['reject', 'reject-drop', 'dns', 'pass', 'relay'])
 const SELECTOR_TYPES = new Set(['Selector', 'Fallback', 'URLTest', 'LoadBalance', 'Smart'])
 const AUTO_POLICY_TYPES = new Set(['Fallback', 'URLTest', 'LoadBalance', 'Smart'])
@@ -184,7 +185,10 @@ function readPickerNavHole(from: PickerBox): PickerNavHole | null {
   const left = Math.max(0, rect.left - from.left)
   const right = Math.max(0, fromRight - rect.right)
   const bottom = Math.max(0, fromBottom - rect.bottom)
-  return { mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, anchorClipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)` }
+  return {
+    mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+    anchorClipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)`,
+  }
 }
 
 function readInheritedText(element: HTMLElement | null): React.CSSProperties {
@@ -225,10 +229,10 @@ function isSelectionDisabled(autoPolicy: boolean, proxy?: ProxyInfo): boolean {
 }
 
 function delayColor(delay: number | null): string {
-  if (!delay) return 'text-red-400'
-  if (delay < 300) return 'text-green-400'
-  if (delay < 600) return 'text-yellow-300'
-  return 'text-red-400'
+  if (!delay) return 'text-red-600 dark:text-red-400'
+  if (delay < 300) return 'text-green-600 dark:text-green-400'
+  if (delay < 600) return 'text-yellow-600 dark:text-yellow-300'
+  return 'text-red-600 dark:text-red-400'
 }
 
 function shouldShowDelay(proxy?: ProxyInfo, isTesting = false): boolean {
@@ -644,14 +648,14 @@ const ProxyCard = memo(function ProxyCard({
         'text-foreground flex flex-col gap-2.5 rounded-md border px-3 py-2.5 text-sm transition-all',
         selectionDisabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
         isFixed
-          ? 'border-emerald-400 bg-linear-to-b from-emerald-500/25 to-emerald-500/15'
+          ? 'border-emerald-400 bg-emerald-500/15'
           : isActive
             ? ACTIVE_CARD_CLASSES
             : isDead
               ? cn(DEAD_CARD_CLASSES, !selectionDisabled && DEAD_HOVER_CARD_CLASSES)
               : selectionDisabled
-                ? 'border-ring/35 bg-[linear-gradient(135deg,rgba(148,163,184,0.08)_0%,transparent_55%)]'
-                : cn('border-ring/40 bg-[linear-gradient(135deg,rgba(59,130,246,0.05)_0%,transparent_50%)]', HOVER_CARD_CLASSES)
+                ? 'border-ring/35 bg-muted/30'
+                : cn('border-ring/40', HOVER_CARD_CLASSES)
       )}
       onClick={() => !selectionDisabled && onSelect(selectorName, proxyName)}
       onContextMenu={(e) => {
@@ -738,7 +742,7 @@ const ProxyCard = memo(function ProxyCard({
             {showTcpOnly && (
               <>
                 <span className="bg-muted-foreground/40 size-0.5 rounded-full" />
-                <span className="text-red-400">tcp only</span>
+                <span className="text-red-600 dark:text-red-400">tcp only</span>
               </>
             )}
             {proxy.smux && (
@@ -761,8 +765,8 @@ const ProxyCard = memo(function ProxyCard({
                     render={
                       <span
                         className={cn(
-                          smartInfo!.rank === 'MostUsed' && 'text-green-400',
-                          smartInfo!.rank === 'OccasionalUsed' && 'text-yellow-300'
+                          smartInfo!.rank === 'MostUsed' && 'text-green-600 dark:text-green-400',
+                          smartInfo!.rank === 'OccasionalUsed' && 'text-yellow-600 dark:text-yellow-300'
                         )}
                       >
                         {smartLabel}
@@ -871,7 +875,7 @@ const SelectorStatusRow = memo(function SelectorStatusRow({
                 render={
                   <button
                     type="button"
-                    className="flex size-4 shrink-0 items-center justify-center rounded-sm text-emerald-400 transition-colors hover:text-emerald-300 disabled:opacity-50"
+                    className="flex size-4 shrink-0 items-center justify-center rounded-sm text-emerald-600 transition-colors hover:text-emerald-700 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300"
                     onClick={handleClearFixed}
                     disabled={isClearingFixed}
                     aria-label="Снять фиксацию выбора"
@@ -1005,7 +1009,6 @@ const SelectorCombobox = memo(function SelectorCombobox({
 
   useEffect(() => {
     if (!visible) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOpen(false)
     }
   }, [visible])
@@ -1016,7 +1019,8 @@ const SelectorCombobox = memo(function SelectorCombobox({
       value={proxyName}
       aria-disabled={disabledOptions[proxyName] || undefined}
       className={cn(
-        isFixed && 'focus:bg-emerald-500/10 focus:text-emerald-400 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-400',
+        isFixed &&
+          'focus:bg-emerald-500/10 focus:text-emerald-600 data-highlighted:bg-emerald-500/10 data-highlighted:text-emerald-600 dark:focus:text-emerald-400 dark:data-highlighted:text-emerald-400',
         disabledOptions[proxyName] &&
           'pointer-events-none cursor-not-allowed opacity-70 [&_[data-slot=proxy-delay-test]]:pointer-events-auto'
       )}
@@ -1052,14 +1056,14 @@ const SelectorCombobox = memo(function SelectorCombobox({
         render={<Button variant="outline" />}
         className={cn(
           'w-full cursor-pointer! justify-between font-normal',
-          isFixed ? 'border-emerald-400 dark:border-emerald-400' : 'border-blue-500/40 dark:border-blue-500/40',
+          isFixed ? 'border-emerald-400 dark:border-emerald-400' : 'border-border dark:border-border',
           isFixed
             ? 'hover:border-emerald-400 hover:bg-emerald-500/10! dark:hover:border-emerald-400 dark:hover:bg-emerald-500/10!'
-            : 'hover:border-blue-500/40 hover:bg-blue-500/10! dark:hover:border-blue-500/40 dark:hover:bg-blue-500/10!',
+            : 'hover:border-ring hover:bg-accent! dark:hover:border-ring dark:hover:bg-accent!',
           isOpen &&
             (isFixed
               ? 'border-[#34d399]! shadow-[0_0_0_3px_rgba(52,211,153,0.2)]!'
-              : 'border-[#60a5fa]! shadow-[0_0_0_3px_rgba(59,130,246,0.15)]!')
+              : 'border-ring! shadow-[0_0_0_3px_color-mix(in_oklab,var(--ring)_30%,transparent)]!')
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -1078,7 +1082,7 @@ const SelectorCombobox = memo(function SelectorCombobox({
           </span>
         </span>
       </ComboboxTrigger>
-      <ComboboxContent className={isFixed ? 'border-emerald-400/40' : 'border-blue-500/40'}>
+      <ComboboxContent className={isFixed ? 'border-emerald-400/40' : 'border-border'}>
         <ComboboxInput
           fullWidth
           showTrigger={false}
@@ -1163,7 +1167,7 @@ const SelectorRow = memo(function SelectorRow({
   const pickerHeaderRef = useRef<HTMLDivElement>(null)
   const pickerGridRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const isTestingSelected = useSelectorsStore((s) => (!!selector?.now ? !!s.testingSingle[selector.now] : false))
+  const isTestingSelected = useSelectorsStore((s) => (selector?.now ? !!s.testingSingle[selector.now] : false))
   const isPickerOpen = activePickerSelector === selectorName
   const mountProxyGrid = useMountedWhileOpen(display !== 'tiles' && !collapsed)
   const mountCombobox = useMountedWhileOpen(display !== 'tiles' && collapsed)
@@ -1212,12 +1216,8 @@ const SelectorRow = memo(function SelectorRow({
     return () => window.cancelAnimationFrame(frame)
   }, [isMobileViewport, isPickerOpen])
 
-  if (!selector) return null
-
-  const allProxies = selector.all ?? []
-  const autoPolicy = AUTO_POLICY_TYPES.has(selector.type)
-  const lockSelection = selector.type === 'LoadBalance'
-  const isSmart = isSmartType(selector.type)
+  const allProxies = selector?.all ?? NO_PROXIES
+  const isSmart = isSmartType(selector?.type)
   const isTestingSmart = useSelectorsStore((s) => !!s.testingAll[selectorName])
 
   const hideUnavailable = useSettings((s) => s.hideUnavailableProxies)
@@ -1262,24 +1262,6 @@ const SelectorRow = memo(function SelectorRow({
     [groupBySubscriptions, filteredSortedProxies, allProxies, subscriptionProviders, allProxiesMap]
   )
 
-  const smartNodeDelays = isSmart
-    ? filteredSortedProxies
-        .map((name) => {
-          const proxy = allProxiesMap[name]
-          const delay = proxy ? getLastDelay(proxy) : null
-          return delay !== null && delay > 0 ? delay : null
-        })
-        .filter((delay): delay is number => delay !== null)
-    : []
-  const selectedDelay = selectedProxy
-    ? getLastDelay(selectedProxy)
-    : isSmart
-      ? (getLastDelay(selector) ?? (smartNodeDelays.length ? Math.min(...smartNodeDelays) : null))
-      : null
-  const showSelectedDelay = selectedDelay !== null && selectedDelay > 0
-  const selectedDigits = showSelectedDelay && selectedDelay ? String(selectedDelay).length : 0
-  const groupPingHistory = selectedProxy ? getProxyHistory(selectedProxy) : isSmart ? getProxyHistory(selector) : []
-
   function handleGroupPingClick() {
     if (groupPingTooltip.consumeClick()) return
     onTestAll(selectorName)
@@ -1300,6 +1282,28 @@ const SelectorRow = memo(function SelectorRow({
         : [],
     [display, isPickerOpen, groupBySubscriptions, pickerProxies, allProxies, subscriptionProviders, allProxiesMap]
   )
+
+  if (!selector) return null
+
+  const autoPolicy = AUTO_POLICY_TYPES.has(selector.type)
+  const lockSelection = selector.type === 'LoadBalance'
+  const smartNodeDelays = isSmart
+    ? filteredSortedProxies
+        .map((name) => {
+          const proxy = allProxiesMap[name]
+          const delay = proxy ? getLastDelay(proxy) : null
+          return delay !== null && delay > 0 ? delay : null
+        })
+        .filter((delay): delay is number => delay !== null)
+    : []
+  const selectedDelay = selectedProxy
+    ? getLastDelay(selectedProxy)
+    : isSmart
+      ? (getLastDelay(selector) ?? (smartNodeDelays.length ? Math.min(...smartNodeDelays) : null))
+      : null
+  const showSelectedDelay = selectedDelay !== null && selectedDelay > 0
+  const selectedDigits = showSelectedDelay && selectedDelay ? String(selectedDelay).length : 0
+  const groupPingHistory = selectedProxy ? getProxyHistory(selectedProxy) : isSmart ? getProxyHistory(selector) : []
 
   async function handleFlushSmartConfirm() {
     setFlushConfirmOpen(false)
@@ -1525,7 +1529,7 @@ const SelectorRow = memo(function SelectorRow({
               render={
                 <button
                   type="button"
-                  className="flex size-4 shrink-0 items-center justify-center rounded-sm text-emerald-400 transition-colors hover:text-emerald-300 disabled:opacity-50"
+                  className="flex size-4 shrink-0 items-center justify-center rounded-sm text-emerald-600 transition-colors hover:text-emerald-700 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300"
                   onClick={handleClearFixed}
                   disabled={isClearingFixed}
                   aria-label="Снять фиксацию выбора"
@@ -1587,7 +1591,7 @@ const SelectorRow = memo(function SelectorRow({
             overlayRender={
               <m.div
                 aria-hidden="true"
-                className="fixed inset-0 isolate z-40 bg-[#020817]/80"
+                className="fixed inset-0 isolate z-40 bg-black/80"
                 onClick={() => onPickerOpenChange(false)}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: pickerClosing || !pickerAnimationReady ? 0 : 1 }}

@@ -2,6 +2,7 @@ import { REMOTE_FETCH_TIMEOUT_MS } from './multi-routers/model'
 
 const RETRY_DELAYS = [500, 1000, 2000, 4000, 8000]
 const RETRY_STATUSES = new Set([502, 503, 504])
+export const UNAUTHORIZED_EVENT = 'xkeen:unauthorized'
 
 function extractClashErrorMessage(bodyText: string): string {
   const trimmed = bodyText.trim()
@@ -43,6 +44,10 @@ export async function apiCall<T = unknown>(
       body: !isGet ? JSON.stringify(body) : undefined,
       signal: controller?.signal,
     })
+    if (res.status === 401 && !options?.baseUrl && !endpoint.startsWith('auth/')) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+      throw new Error('Требуется авторизация')
+    }
     return (await res.json()) as T
   } finally {
     if (timer) clearTimeout(timer)

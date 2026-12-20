@@ -36,6 +36,21 @@ pub fn log(lvl: &str, msg: String) {
     }
 }
 
+fn escape_html(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for c in raw.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 pub fn process_log_line(line: String, tz: i32) -> String {
     if line.is_empty() {
         return String::new();
@@ -71,12 +86,14 @@ pub fn process_log_line(line: String, tz: i32) -> String {
         }
     }
 
+    out = escape_html(&out);
+
     out = ANSI_RE
         .replace_all(&out, |caps: &regex_lite::Captures<'_>| match &caps[0] {
-            "\x1b[32m" | "\x1b[92m" => r#"<span style="color: #00cc00;">"#,
-            "\x1b[31m" | "\x1b[91m" => r#"<span style="color: #ef4444;">"#,
-            "\x1b[33m" | "\x1b[93m" => r#"<span style="color: #f59e0b;">"#,
-            "\x1b[96m" => r#"<span style="color: #8BCEF7;">"#,
+            "\x1b[32m" | "\x1b[92m" => r#"<span style="color: var(--ansi-green);">"#,
+            "\x1b[31m" | "\x1b[91m" => r#"<span style="color: var(--ansi-red);">"#,
+            "\x1b[33m" | "\x1b[93m" => r#"<span style="color: var(--ansi-yellow);">"#,
+            "\x1b[96m" => r#"<span style="color: var(--ansi-cyan);">"#,
             "\x1b[0m" => "</span>",
             _ => "",
         })
@@ -96,4 +113,32 @@ pub fn process_log_line(line: String, tz: i32) -> String {
         .to_string();
 
     format!(r#"<div class="log-line">{}</div>"#, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::process_log_line;
+
+    #[test]
+    fn escapes_raw_text_before_markup() {
+        let out = process_log_line("<img src=x onerror=\"a&b\">".to_string(), 0);
+        assert_eq!(
+            out,
+            r#"<div class="log-line">&lt;img src=x onerror=&quot;a&amp;b&quot;&gt;</div>"#
+        );
+    }
+
+    #[test]
+    fn keeps_ansi_and_level_markup_on_escaped_text() {
+        let out = process_log_line("\x1b[32mok <x>\x1b[0m [error] it's".to_string(), 0);
+        assert!(
+            out.contains(r#"<span style="color: var(--ansi-green);">ok &lt;x&gt;</span>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<span class="log-badge log-badge-error" data-filter="ERROR">ERROR</span>"#),
+            "{out}"
+        );
+        assert!(out.contains("it&#39;s"), "{out}");
+    }
 }

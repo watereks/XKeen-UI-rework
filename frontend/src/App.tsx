@@ -18,7 +18,7 @@ import { TemplateModal } from './components/modals/Templates'
 import { UpdateModal } from './components/modals/Update'
 import { StatusBar } from './components/status/StatusBar'
 import { Toaster } from './components/ui/toast'
-import { apiCall, capitalize } from './lib/api'
+import { apiCall, capitalize, UNAUTHORIZED_EVENT } from './lib/api'
 import { useMobileNavStyle } from './lib/mobile-nav-style'
 import { useLazyMount } from './lib/loader'
 import { ONLINE_PING_INTERVAL_MS, LOCAL_ROUTER_ID, routerId } from './lib/multi-routers/model'
@@ -177,11 +177,20 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       try {
         const result = await apiCall<any>('GET', core ? `configs?core=${core}` : 'configs')
         if (result.success && result.configs) {
-          if (preserveDrafts) {
-            const current = getAppState()
-            if (current.currentCore !== core || current.configs.some((config) => config.isDirty)) return []
-          }
-          const configs: Config[] = result.configs.map((c: any) => ({ ...c, savedContent: c.content, isDirty: false }))
+          if (preserveDrafts && core && getAppState().currentCore !== core) return []
+          const drafts = new Map<string, string>(
+            preserveDrafts
+              ? getAppState()
+                  .configs.filter((c) => c.isDirty)
+                  .map((c): [string, string] => [c.file, c.content])
+              : []
+          )
+          const configs: Config[] = result.configs.map((c: any) => {
+            const draft = drafts.get(c.file)
+            return draft === undefined
+              ? { ...c, savedContent: c.content, isDirty: false }
+              : { ...c, content: draft, savedContent: c.content, isDirty: true }
+          })
           if (Array.isArray(result.hidden_files)) {
             dispatch({ type: 'SET_SETTINGS', settings: { hiddenConfigFiles: result.hidden_files } })
           }
@@ -212,6 +221,15 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   )
 
   useEffect(() => {
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      if (!getAppState().configs.some((config) => config.isDirty)) return
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warnUnsaved)
+    return () => window.removeEventListener('beforeunload', warnUnsaved)
+  }, [])
+
+  useEffect(() => {
     const refreshManagedConfigs = () => {
       if (getAppState().currentCore === 'xray' && !getAppState().configs.some((config) => config.isDirty)) {
         void loadConfigs('xray', false, true, true)
@@ -227,7 +245,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         const data = await apiCall<any>('GET', path)
         if (!data.success) return
 
-        const ui = data['xkeen-ui']
+        const ui = data['xkeen-ui-rework']
         if (!ui) return
 
         let isOutdatedCore = false
@@ -260,7 +278,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         if (ui.show_toast)
           showToast({
             title: 'Доступно обновление',
-            body: 'Доступна новая версия XKeen UI',
+            body: 'Доступна новая версия XKeen UI Rework',
             persistent: true,
             id: 'update-ui',
             ...(ui.link && { action: { url: ui.link } }),
@@ -367,23 +385,31 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         return
       }
       dispatch({ type: 'SHOW_MODAL', modal: 'showCoreManageModal', show: false })
+      const prevStatus = appState.serviceStatus
       dispatch({ type: 'SET_SERVICE_STATUS', status: 'pending', pendingText: 'Переключение...' })
-      const configs = await loadConfigs(core, true)
-      const mihomoYamlEmpty =
-        core === 'mihomo' && !configs.find((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')?.content.trim()
-      const result = await apiCall<any>('POST', 'control', { action: 'switchCore', core })
-      showToast(result.success ? `Ядро изменено на ${capitalize(core)}` : `Ошибка: ${result.error}`, result.success ? 'success' : 'error')
-      const data = await apiCall<any>('GET', 'control')
-      if (data.success) {
-        dispatch({
-          type: 'SET_CORE_INFO',
-          currentCore: data.currentCore,
-          coreVersions: getAppState().coreVersions,
-          availableCores: data.cores,
-        })
-        dispatch({ type: 'SET_SERVICE_STATUS', status: data.running ? 'running' : 'stopped' })
-        if (result.success && mihomoYamlEmpty) await loadConfigs(core)
-        else if (result.success) syncClashApiPort(200)
+      try {
+        const configs = await loadConfigs(core, true)
+        const mihomoYamlEmpty =
+          core === 'mihomo' && !configs.find((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')?.content.trim()
+        const result = await apiCall<any>('POST', 'control', { action: 'switchCore', core })
+        showToast(result.success ? `Ядро изменено на ${capitalize(core)}` : `Ошибка: ${result.error}`, result.success ? 'success' : 'error')
+        const data = await apiCall<any>('GET', 'control')
+        if (data.success) {
+          dispatch({
+            type: 'SET_CORE_INFO',
+            currentCore: data.currentCore,
+            coreVersions: getAppState().coreVersions,
+            availableCores: data.cores,
+          })
+          dispatch({ type: 'SET_SERVICE_STATUS', status: data.running ? 'running' : 'stopped' })
+          if (result.success && mihomoYamlEmpty) await loadConfigs(core)
+          else if (result.success) syncClashApiPort(200)
+        } else {
+          dispatch({ type: 'SET_SERVICE_STATUS', status: prevStatus })
+        }
+      } catch (e) {
+        dispatch({ type: 'SET_SERVICE_STATUS', status: prevStatus })
+        showToast(e instanceof Error ? e.message : 'Не удалось переключить ядро', 'error')
       }
     },
     [dispatch, showToast, loadConfigs]
@@ -732,7 +758,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onOpenGeoExplorer={() => openModal('showGeoExplorerModal')}
             onOpenRouteTest={() => openModal('showRouteTestModal')}
             onOpenBackups={() => openModal('showBackupsModal')}
-            onRefreshConfigs={() => loadConfigs(undefined, false, true)}
+            onRefreshConfigs={(preserveDrafts = true) => loadConfigs(undefined, false, true, preserveDrafts)}
           />
         </div>
       </main>
@@ -772,6 +798,12 @@ export default function App() {
         else setAuthState('login')
       })
       .catch(() => setAuthState('login'))
+  }, [])
+
+  useEffect(() => {
+    const showLogin = () => setAuthState('login')
+    window.addEventListener(UNAUTHORIZED_EVENT, showLogin)
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, showLogin)
   }, [])
 
   const handleLogout = useCallback(async () => {

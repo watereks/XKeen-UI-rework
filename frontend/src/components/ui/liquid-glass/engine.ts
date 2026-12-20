@@ -1865,9 +1865,9 @@ async function createEngine(): Promise<GlassEngine | null> {
       const b = sent[at + 1]
       const c = sent[at + 2]
       const d = sent[at + 3]
-      let h = held.get(names[i])
+      const h = held.get(names[i])
       if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
-      if (!h) held.set(names[i], (h = [a, b, c, d]))
+      if (!h) held.set(names[i], [a, b, c, d])
       else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
       const to = u(names[i])
       if (sizes[i] === 1) gl.uniform1f(to, a)

@@ -7,6 +7,7 @@ use futures_util::sink::SinkExt;
 use futures_util::stream::StreamExt;
 use notify::{RecursiveMode, Watcher};
 use serde::Deserialize;
+use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::Path;
@@ -53,8 +54,8 @@ fn read_log_file(p: String, offset: u64, query: String, full: bool, tz: i32) -> 
         let seek_pos = len - 128000;
         _ = f.seek(SeekFrom::Start(seek_pos));
         let mut reader = BufReader::new(&mut f);
-        let mut discard = String::new();
-        let skipped = reader.read_line(&mut discard).unwrap_or(0);
+        let mut discard = Vec::new();
+        let skipped = reader.read_until(b'\n', &mut discard).unwrap_or(0);
         current_pos = seek_pos + skipped as u64;
     } else if !full && len < offset {
         return ("clear".into(), vec![], 0);
@@ -63,19 +64,34 @@ fn read_log_file(p: String, offset: u64, query: String, full: bool, tz: i32) -> 
     }
 
     _ = f.seek(SeekFrom::Start(current_pos));
-    let mut lines = Vec::new();
-    let mut total_bytes = 0usize;
+    // Matched lines with their raw byte sizes; for a capped full view the oldest are evicted first.
+    let mut kept: VecDeque<(String, usize)> = VecDeque::new();
+    let mut kept_bytes = 0usize;
+    let capped = full && !query.is_empty();
     let mut bytes_read = current_pos;
     let keywords: Vec<String> = query
         .split('|')
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string())
         .collect();
-    let reader = BufReader::new(f);
+    let mut reader = BufReader::new(f);
+    let mut buf = Vec::new();
 
-    for line in reader.lines().map_while(Result::ok) {
-        let line_len = line.len() + 1;
+    loop {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+        // A line without a trailing newline is still being written; the next poll picks it up.
+        if buf.last() != Some(&b'\n') {
+            break;
+        }
+        let line_len = buf.len();
         bytes_read += line_len as u64;
+        let content = buf.strip_suffix(b"\n").unwrap_or(buf.as_slice());
+        let content = content.strip_suffix(b"\r").unwrap_or(content);
+        let line = String::from_utf8_lossy(content).into_owned();
 
         let matched = if query.is_empty() {
             true
@@ -94,19 +110,21 @@ fn read_log_file(p: String, offset: u64, query: String, full: bool, tz: i32) -> 
             keywords.iter().any(|k| normalized.contains(k))
         };
 
-        if matched {
-            let proc = process_log_line(line, tz);
-            if !proc.is_empty() {
-                if full && !query.is_empty() {
-                    total_bytes += line_len;
-                    if total_bytes >= 128000 {
-                        break;
-                    }
-                }
-                lines.push(proc);
-            }
+        if !matched {
+            continue;
+        }
+        let proc = process_log_line(line, tz);
+        if proc.is_empty() {
+            continue;
+        }
+        kept.push_back((proc, line_len));
+        kept_bytes += line_len;
+        while capped && kept_bytes > 128000 {
+            let Some((_, evicted)) = kept.pop_front() else { break };
+            kept_bytes -= evicted;
         }
     }
+    let lines: Vec<String> = kept.into_iter().map(|(line, _)| line).collect();
     (if full { "initial".into() } else { "append".into() }, lines, bytes_read)
 }
 
@@ -294,5 +312,25 @@ async fn handle_update_socket(socket: WebSocket, session: UpdateSession) {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn read_log_file_handles_crlf_invalid_utf8_and_partial_tail() {
+        let path = std::env::temp_dir().join(format!("xkeen-ws-tail-{}.log", std::process::id()));
+        let data: &[u8] = b"first\r\nbad \xff byte\nthird\npartial";
+        std::fs::write(&path, data).unwrap();
+        let (kind, lines, offset) = read_log_file(path.to_string_lossy().into_owned(), 0, String::new(), true, 0);
+        std::fs::remove_file(&path).unwrap();
+
+        assert_eq!(kind, "initial");
+        assert_eq!(lines.len(), 3);
+        assert!(lines[0].contains("first") && !lines[0].contains('\r'));
+        assert!(lines[1].contains("bad"));
+        assert_eq!(offset, b"first\r\nbad \xff byte\nthird\n".len() as u64);
     }
 }

@@ -1,5 +1,5 @@
 [package]
-name = "xkeen-ui"
+name = "xkeen-ui-rework"
 version = "0.0.0"
 edition = "2024"
 
@@ -71,6 +71,10 @@ base64 = "0.22"
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
 
+# Unoptimized QuickJS overflows the 128 KiB stack limit of the subscription generator.
+[profile.dev.package.rquickjs-sys]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 lto = true
@@ -88,7 +92,7 @@ incremental = true
 inherits = "release"
 opt-level = "s"
 
-[profile.router.package.xkeen-ui]
+[profile.router.package.xkeen-ui-rework]
 opt-level = "z"
 
 [profile.router.package.rquickjs-sys]

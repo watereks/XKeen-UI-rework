@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { IconAlertTriangle, IconBox, IconBoxOff, IconChevronDown, IconPencil, IconPlus, IconRestore, IconTrash } from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-type BackupContent = 'xkeen' | 'xkeen-ui' | 'xray' | 'mihomo'
+type BackupContent = 'xkeen' | 'xkeen-ui-rework' | 'xray' | 'mihomo'
 
 interface BackupItem {
   name: string
@@ -55,33 +55,33 @@ interface BackupActionResponse {
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onRefreshConfigs: () => Promise<unknown>
+  onRefreshConfigs: (preserveDrafts?: boolean) => Promise<unknown>
 }
 
 type ConfirmAction = { type: 'restore'; name: string; contents?: BackupContent[] } | { type: 'delete'; name: string }
 
 const CONTENT_LABELS: Record<BackupContent, string> = {
   xkeen: 'XKeen',
-  'xkeen-ui': 'XKeen UI',
+  'xkeen-ui-rework': 'XKeen UI Rework',
   xray: 'Xray',
   mihomo: 'Mihomo',
 }
 
 const CONTENT_VARIANTS: Record<BackupContent, 'sky' | 'emerald' | 'amber' | 'rose'> = {
   xkeen: 'sky',
-  'xkeen-ui': 'rose',
+  'xkeen-ui-rework': 'rose',
   xray: 'emerald',
   mihomo: 'amber',
 }
 
-const BACKUP_SUFFIX = 'xkeen-ui.tar'
+const BACKUP_SUFFIX = 'xkeen-ui-rework.tar'
 
 function stripBackupSuffix(name: string) {
   const suffix = `_${BACKUP_SUFFIX}`
   return name.endsWith(suffix) ? name.slice(0, -suffix.length) : name
 }
 
-const CONTENT_ORDER: BackupContent[] = ['xkeen', 'xkeen-ui', 'xray', 'mihomo']
+const CONTENT_ORDER: BackupContent[] = ['xkeen', 'xkeen-ui-rework', 'xray', 'mihomo']
 const MAX_BACKUPS_TO_KEEP = 5
 const KEEP_LATEST_BACKUPS_KEY = 'backups:keepLatest'
 
@@ -223,7 +223,7 @@ export function BackupsModal({ open, onOpenChange, onRefreshConfigs }: Props) {
           return
         }
         setConfirmAction(null)
-        await onRefreshConfigs()
+        await onRefreshConfigs(false)
         showToast(contents?.length ? `Восстановлено: ${formatContentList(contents)}` : 'Бэкап восстановлен')
         onOpenChange(false)
       } catch (error: any) {
@@ -273,7 +273,7 @@ export function BackupsModal({ open, onOpenChange, onRefreshConfigs }: Props) {
               <IconBox size={27} className="text-chart-2" /> Бэкапы конфигураций
             </DialogTitle>
             <DialogDescription>
-              Сохранение конфигураций XKeen, XKeen-UI, Xray и Mihomo. Восстановление перезапишет текущие конфигурации.
+              Сохранение конфигураций XKeen, XKeen UI Rework, Xray и Mihomo. Восстановление перезапишет текущие конфигурации.
             </DialogDescription>
           </DialogHeader>
 

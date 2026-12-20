@@ -24,6 +24,8 @@ import {
   IconRefresh,
   IconSettings,
   IconAlertCircle,
+  IconSun,
+  IconMoon,
 } from '@tabler/icons-react'
 import { CoreLogo } from '../ui/core-logo'
 import { useEffect, useRef, useState } from 'react'
@@ -32,6 +34,7 @@ import { saveConfigRevision } from '../../lib/config-history'
 import { ensureDnsEnabled, setDnsEnabled, DEFAULT_DNS_CONFIG } from '../configuration/mihomo/DnsPanel'
 import { syncClashApiPort, getAppState, useAppContext, bumpDnsRefresh, fetchDnsStatus, useDnsStatusStore } from '../../lib/store'
 import { cn } from '../../lib/utils'
+import { TrafficGraph } from './TrafficGraph'
 
 type SystemStats = { memoryUsed: number; memoryTotal: number; cpuUsage: number }
 
@@ -93,6 +96,11 @@ export function StatusBar({
   const { state, dispatch, showToast } = useAppContext({ includeSettings: true })
   const { serviceStatus, pendingText, currentCore, coreVersions, isConfigsLoading, version, isOutdatedUI, isOutdatedCore, settings } = state
   const authEnabled = settings.authEnabled
+
+  function toggleTheme() {
+    const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark'
+    dispatch({ type: 'SET_SETTINGS', settings: { theme } })
+  }
 
   const isRunning = serviceStatus === 'running'
   const isPending = serviceStatus === 'pending' || serviceStatus === 'loading'
@@ -247,7 +255,7 @@ export function StatusBar({
         : isPending
           ? 'border-amber-500/45'
           : 'border-red-500/45'
-      : 'border-blue-500/45'
+      : 'border-foreground/25'
 
   const statusAccentGradient =
     settings.statusBarStyle === 'status'
@@ -256,7 +264,7 @@ export function StatusBar({
         : isPending
           ? 'from-amber-500/15 via-card to-orange-500/10 shadow-[inset_0_1px_0_0_rgba(251,191,36,0.15)]'
           : 'from-red-500/15 via-card to-rose-500/10 shadow-[inset_0_1px_0_0_rgba(248,113,113,0.15)]'
-      : 'from-blue-500/15 via-card to-cyan-500/10 shadow-[inset_0_1px_0_0_rgba(96,165,250,0.15)]'
+      : 'from-foreground/8 via-card to-foreground/4'
 
   const coreVersion = coreVersions[currentCore]
   const selectorsStatusBar = useMobileNavStyle((s) => s.selectorsStatusBar)
@@ -277,7 +285,7 @@ export function StatusBar({
           <legend className={isClassicMobileHeader ? 'sr-only' : 'px-1 text-sm font-medium md:hidden'}>Статус</legend>
           <div
             className={cn(
-              'flex items-center justify-between gap-2 md:flex-row md:flex-nowrap',
+              'flex items-center justify-between gap-2 md:flex-row lg:flex-nowrap',
               isClassicMobileHeader ? 'flex-col max-md:pt-0.5' : 'flex-wrap max-md:pt-1'
             )}
           >
@@ -406,26 +414,35 @@ export function StatusBar({
               </div>
             </div>
 
+            {isRunning && currentCore === 'mihomo' && (
+              <TrafficGraph
+                port={state.clashApiPort}
+                secret={state.clashApiSecret}
+                unix={state.clashApiUnix}
+                className="order-4 w-full lg:order-1 lg:mr-auto lg:w-56"
+              />
+            )}
+
             {/* Логотип */}
             <div
               className={cn(
-                'mx-auto flex shrink-0 items-center justify-center md:absolute md:left-1/2 md:order-2 md:mx-0 md:ml-0 md:-translate-x-1/2',
+                'mx-auto flex shrink-0 items-center justify-center md:hidden xl:absolute xl:left-1/2 xl:order-2 xl:mx-0 xl:flex xl:-translate-x-1/2',
                 isClassicMobileHeader ? 'order-1' : 'order-2'
               )}
             >
               <a
-                href="https://github.com/zxc-rv/XKeen-UI"
+                href="https://github.com/watereks/XKeen-UI-rework"
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-md transition-opacity hover:opacity-85"
               >
                 <span
                   className={cn(
-                    'bg-linear-to-r from-[#00D3F2] via-[#2B7FFF] to-[#155DFC] bg-clip-text font-semibold text-transparent',
-                    isClassicMobileHeader ? 'text-[28px]' : 'text-[22px] sm:text-2xl md:text-[28px]'
+                    'text-foreground font-semibold tracking-tight whitespace-nowrap',
+                    isClassicMobileHeader ? 'text-2xl' : 'text-xl sm:text-2xl'
                   )}
                 >
-                  XKeen UI
+                  XKeen UI <span className="text-muted-foreground font-normal">Rework</span>
                 </span>
               </a>
             </div>
@@ -453,8 +470,8 @@ export function StatusBar({
                         )}
                         {isOutdatedCore && (
                           <span className="relative mb-3 -ml-0.75 flex">
-                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-75" />
-                            <span className="relative inline-flex size-1.75 rounded-full bg-blue-500" />
+                            <span className="bg-foreground absolute inline-flex size-full animate-ping rounded-full opacity-75" />
+                            <span className="bg-foreground relative inline-flex size-1.75 rounded-full" />
                           </span>
                         )}
                       </Button>
@@ -473,20 +490,34 @@ export function StatusBar({
                         variant="outline"
                         onClick={() => onOpenUpdate('self')}
                         disabled={isPending}
-                        className={cn(
-                          'relative overflow-hidden text-xs tracking-wider',
-                          isOutdatedUI ? 'border-none! text-cyan-300 hover:text-cyan-300' : ''
-                        )}
+                        className={cn('relative overflow-hidden text-xs tracking-wider', isOutdatedUI ? 'border-none!' : '')}
                       >
-                        {isOutdatedUI && <ShineBorder duration={7} borderWidth={2} shineColor={['#00D3F2', '#2B7FFF', '#155DFC']} />}
+                        {isOutdatedUI && (
+                          <ShineBorder
+                            duration={7}
+                            borderWidth={2}
+                            shineColor={['var(--foreground)', 'var(--muted-foreground)', 'var(--foreground)']}
+                          />
+                        )}
                         <IconBox data-icon="inline-start" className="size-4.5" />
                         {version}
                       </Button>
                     }
                   />
-                  <TooltipContent>{isOutdatedUI ? 'Доступно обновление' : 'Версия XKeen UI'}</TooltipContent>
+                  <TooltipContent>{isOutdatedUI ? 'Доступно обновление' : 'Версия XKeen UI Rework'}</TooltipContent>
                 </Tooltip>
               )}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button variant="outline" size="icon" onClick={toggleTheme} aria-label="Переключить тему">
+                      <IconSun className="hidden size-4.5 dark:block" />
+                      <IconMoon className="size-4.5 dark:hidden" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>Светлая / тёмная тема</TooltipContent>
+              </Tooltip>
               {isConfigsLoading || !version ? (
                 <Skeleton className="size-9" />
               ) : (

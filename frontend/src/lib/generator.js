@@ -6,14 +6,29 @@ const safeBase64 = (str) =>
       .padEnd(str.length + ((4 - (str.length % 4)) % 4), '=')
   )
 
+const yamlString = (value) => {
+  const str = String(value)
+  const needsQuotes =
+    /^[\s%@`?-]|\s$|[#:{}[\]*&!|>'"\n]/.test(str) ||
+    /^(y|yes|n|no|true|false|on|off|null|~)$/i.test(str) ||
+    /^[-+]?(\.\d+|\d[\d_]*(\.\d*)?)([eE][-+]?\d+)?$/.test(str)
+  return needsQuotes ? `'${str.replace(/'/g, "''")}'` : str
+}
+
 const toYaml = (obj, indent = 0) => {
   const padding = ' '.repeat(indent)
   return Object.entries(obj).reduce((result, [key, value]) => {
     if (value == null || value === '') return result
     if (Array.isArray(value))
-      return value.length ? result + `${padding}${key}:\n` + value.map((item) => `${padding}  - ${item}`).join('\n') + '\n' : result
+      return value.length
+        ? result +
+            `${padding}${key}:\n` +
+            value.map((item) => `${padding}  - ${typeof item === 'string' ? yamlString(item) : item}`).join('\n') +
+            '\n'
+        : result
     if (typeof value === 'object') return result + `${padding}${key}:\n${toYaml(value, indent + 2)}`
-    return result + `${padding}${key}: ${key === 'name' ? `'${String(value).replace(/'/g, "''")}'` : value}\n`
+    const scalar = key === 'name' ? `'${String(value).replace(/'/g, "''")}'` : typeof value === 'string' ? yamlString(value) : value
+    return result + `${padding}${key}: ${scalar}\n`
   }, '')
 }
 
@@ -433,13 +448,13 @@ function generateConfigForCore(uri, core = 'xray', existingConfig = '', nextInde
               'expected-status': 204,
             },
             header: {
-              'User-Agent': '["ClashMeta/1.19.24; mihomo/1.19.24"]',
-              'x-hwid': `["${randomHwid()}"]`,
+              'User-Agent': ['ClashMeta/1.19.24; mihomo/1.19.24'],
+              'x-hwid': [randomHwid()],
             },
             override: {
               udp: true,
               'override-expr': [
-                `'(select(.type == "vless" and .["reality-opts"] != null) | .["reality-opts"]["support-x25519mlkem768"]) = true'`,
+                '(select(.type == "vless" and .["reality-opts"] != null) | .["reality-opts"]["support-x25519mlkem768"]) = true',
               ],
             },
           },

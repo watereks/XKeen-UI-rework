@@ -507,7 +507,7 @@ function normalizeGitHubRepoUrl(raw: string): string | null {
   const match = url.match(/^https:\/\/github\.com\/([^/\s?#]+)\/([^/\s?#]+)(?:[/?#].*)?$/i)
   if (!match) return null
   const owner = match[1]
-  let repo = match[2].replace(/\.git$/i, '')
+  const repo = match[2].replace(/\.git$/i, '')
   if (!owner || !repo) return null
   return `${GITHUB_REPO_PREFIX}${owner}/${repo}`
 }

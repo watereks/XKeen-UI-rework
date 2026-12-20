@@ -65,7 +65,7 @@ pub fn get_repo(updater: &UpdaterSettings, core: &str) -> Option<String> {
     let (url, fallback) = match core {
         "xray" => (&updater.xray_repo, "XTLS/Xray-core"),
         "mihomo" => (&updater.mihomo_repo, "MetaCubeX/mihomo"),
-        "self" => return Some("zxc-rv/XKeen-UI".into()),
+        "self" => return Some("watereks/XKeen-UI-rework".into()),
         _ => return None,
     };
     Some(if valid_repo_url(url) {
@@ -323,7 +323,11 @@ async fn run_update_inner(state: &AppState, req: &UpdateReq) -> Result<(), Updat
         "info",
         format!(
             "Запущено обновление {} до {}",
-            if req.core == "self" { "XKeen UI" } else { &core_cap },
+            if req.core == "self" {
+                "XKeen UI Rework"
+            } else {
+                &core_cap
+            },
             ver
         ),
     );
@@ -342,7 +346,7 @@ async fn run_update_inner(state: &AppState, req: &UpdateReq) -> Result<(), Updat
 
         session.stage("download");
         session.log("info", "Загрузка исполняемого файла...");
-        let bin_url = format!("{GITHUB_RELEASE}/{repo}/releases/download/{ver}/xkeen-ui-{arch_suffix}");
+        let bin_url = format!("{GITHUB_RELEASE}/{repo}/releases/download/{ver}/xkeen-ui-rework-{arch_suffix}");
         let bin_d = download(client, &bin_url, &proxies, &tmp_dir.join("bin.tmp"), session).await?;
 
         if session.cancelled() {
@@ -351,7 +355,7 @@ async fn run_update_inner(state: &AppState, req: &UpdateReq) -> Result<(), Updat
         session.stage("install");
         session.log("info", "Установка обновления...");
 
-        let source = tmp_dir.join(format!("xkeen-ui_{}", ver));
+        let source = tmp_dir.join(format!("xkeen-ui-rework_{}", ver));
         save(bin_d, source.clone())
             .await
             .map_err(|e| UpdateError::Failed(format!("Ошибка сохранения: {}", e)))?;
@@ -386,7 +390,7 @@ async fn run_update_inner(state: &AppState, req: &UpdateReq) -> Result<(), Updat
             return Err(UpdateError::Cancelled);
         }
 
-        let target = "/opt/sbin/xkeen-ui";
+        let target = "/opt/sbin/xkeen-ui-rework";
         fs::rename(&source, target)
             .await
             .map_err(|e| UpdateError::Failed(format!("Ошибка установки: {}", e)))?;
@@ -394,7 +398,7 @@ async fn run_update_inner(state: &AppState, req: &UpdateReq) -> Result<(), Updat
         _ = fs::set_permissions(target, std::fs::Permissions::from_mode(0o755)).await;
         _ = tokio::task::spawn_blocking(rustix::fs::sync).await;
 
-        session.log("info", format!("✓ Обновление XKeen UI до {} завершено", ver));
+        session.log("info", format!("✓ Обновление XKeen UI Rework до {} завершено", ver));
         session.stage("restart");
         if Path::new(S99XKEEN_UI).exists() {
             session.log("info", "Перезапуск интерфейса...");
@@ -910,7 +914,10 @@ mod tests {
     fn slug_from_repo_url() {
         assert_eq!(repo_slug("https://github.com/XTLS/Xray-core"), "XTLS/Xray-core");
         assert_eq!(repo_slug("https://github.com/MetaCubeX/mihomo/"), "MetaCubeX/mihomo");
-        assert_eq!(repo_slug("github.com/zxc-rv/XKeen-UI"), "zxc-rv/XKeen-UI");
+        assert_eq!(
+            repo_slug("github.com/watereks/XKeen-UI-rework"),
+            "watereks/XKeen-UI-rework"
+        );
         assert_eq!(repo_slug("XTLS/Xray-core"), "XTLS/Xray-core");
         assert_eq!(repo_slug("https://github.com/owner/repo.git"), "owner/repo");
     }
@@ -929,7 +936,7 @@ mod tests {
         let mut s = UpdaterSettings::default();
         assert_eq!(get_repo(&s, "xray").as_deref(), Some("XTLS/Xray-core"));
         assert_eq!(get_repo(&s, "mihomo").as_deref(), Some("MetaCubeX/mihomo"));
-        assert_eq!(get_repo(&s, "self").as_deref(), Some("zxc-rv/XKeen-UI"));
+        assert_eq!(get_repo(&s, "self").as_deref(), Some("watereks/XKeen-UI-rework"));
 
         s.xray_repo = "https://github.com/someone/xray-fork".into();
         assert_eq!(get_repo(&s, "xray").as_deref(), Some("someone/xray-fork"));

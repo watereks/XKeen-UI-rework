@@ -50,9 +50,8 @@ function keyCompletion(language: EditorLanguage, ctx: ResolvedContext, key: stri
     detail: detailOf(node),
     apply(view, completion, from, to) {
       const currentContext = { ...ctx, from, to }
-      const insertion = language === 'json'
-        ? jsonKeyInsertion(view.state, currentContext, key)
-        : yamlKeyInsertion(view.state, currentContext, key, node)
+      const insertion =
+        language === 'json' ? jsonKeyInsertion(view.state, currentContext, key) : yamlKeyInsertion(view.state, currentContext, key, node)
       view.dispatch({ ...toTransactionSpec(insertion), annotations: pickedCompletion.of(completion) })
     },
   }
@@ -68,9 +67,8 @@ function valueCompletion(language: EditorLanguage, ctx: ResolvedContext, value: 
     detail: node.detail,
     apply(view, completion, from, to) {
       const currentContext = { ...ctx, from, to }
-      const insertion = language === 'json'
-        ? jsonValueInsertion(view.state, currentContext, value, node)
-        : yamlValueInsertion(currentContext, value)
+      const insertion =
+        language === 'json' ? jsonValueInsertion(view.state, currentContext, value, node) : yamlValueInsertion(currentContext, value)
       view.dispatch({ ...toTransactionSpec(insertion), annotations: pickedCompletion.of(completion) })
     },
   }
@@ -148,27 +146,29 @@ export function configAutocompletion(getTarget: () => CompletionTarget): Extensi
       defaultKeymap: true,
       maxRenderedOptions: 60,
       activateOnCompletion: (completion) => completion.type === 'key-enum',
-      addToOptions: [{
-        position: 20,
-        render(completion) {
-          if (completion.type !== 'selector-target') return null
+      addToOptions: [
+        {
+          position: 20,
+          render(completion) {
+            if (completion.type !== 'selector-target') return null
 
-          const iconUrl = (useProxiesStore.getState().proxies as Record<string, { icon?: string } | undefined>)[completion.label]?.icon
-          if (iconUrl) {
-            const image = document.createElement('img')
-            image.src = iconUrl
-            image.alt = ''
-            image.setAttribute('aria-hidden', 'true')
-            image.width = 16
-            image.height = 16
-            image.style.cssText = 'width:16px;height:16px;flex:none;object-fit:contain;border-radius:2px;margin-right:4px'
-            image.addEventListener('error', () => image.replaceWith(selectorGlyph()), { once: true })
-            return image
-          }
+            const iconUrl = (useProxiesStore.getState().proxies as Record<string, { icon?: string } | undefined>)[completion.label]?.icon
+            if (iconUrl) {
+              const image = document.createElement('img')
+              image.src = iconUrl
+              image.alt = ''
+              image.setAttribute('aria-hidden', 'true')
+              image.width = 16
+              image.height = 16
+              image.style.cssText = 'width:16px;height:16px;flex:none;object-fit:contain;border-radius:2px;margin-right:4px'
+              image.addEventListener('error', () => image.replaceWith(selectorGlyph()), { once: true })
+              return image
+            }
 
-          return selectorGlyph()
+            return selectorGlyph()
+          },
         },
-      }],
+      ],
     }),
     Prec.high(keymap.of([{ key: 'Tab', run: acceptOrFirstCompletion }])),
   ]
@@ -180,7 +180,7 @@ function selectorGlyph(): SVGSVGElement {
   svg.setAttribute('width', '16')
   svg.setAttribute('height', '16')
   svg.setAttribute('aria-hidden', 'true')
-  svg.style.cssText = 'width:16px;height:16px;flex:none;color:#38bdf8;margin-right:4px'
+  svg.style.cssText = 'width:16px;height:16px;flex:none;color:var(--muted-foreground);margin-right:4px'
   for (const d of ['m12 3 9 5-9 5-9-5 9-5Z', 'm3 12 9 5 9-5', 'm3 16 9 5 9-5']) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
     path.setAttribute('d', d)

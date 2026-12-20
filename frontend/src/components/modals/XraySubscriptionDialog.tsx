@@ -713,7 +713,7 @@ export function XraySubscriptionDialog({
                             items={[
                               { value: 'inherit', label: 'Наследовать от провайдера' },
                               ...CLIENT_FINGERPRINTS.map((value) => ({ value, label: value })),
-                              ]}
+                            ]}
                             value={fingerprint}
                             onValueChange={setFingerprint}
                           >
@@ -903,16 +903,16 @@ export function XraySubscriptionDialog({
                                       ) : latency[node.tag] === undefined ? (
                                         <IconBolt />
                                       ) : latency[node.tag] === null ? (
-                                        <GraveIcon size={15} className="text-red-400!" />
+                                        <GraveIcon size={15} className="text-red-600! dark:text-red-400!" />
                                       ) : (
                                         <span
                                           className={cn(
                                             'font-medium',
                                             latency[node.tag]! < 300
-                                              ? 'text-green-400'
+                                              ? 'text-green-600 dark:text-green-400'
                                               : latency[node.tag]! < 600
-                                                ? 'text-yellow-300'
-                                                : 'text-red-400'
+                                                ? 'text-yellow-600 dark:text-yellow-300'
+                                                : 'text-red-600 dark:text-red-400'
                                           )}
                                         >
                                           {latency[node.tag]}

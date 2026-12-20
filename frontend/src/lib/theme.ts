@@ -11,6 +11,7 @@ export function getStoredTheme(): ThemeMode {
 export function applyTheme(theme: ThemeMode) {
   const isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia(THEME_MEDIA_QUERY).matches)
   document.documentElement.classList.toggle('dark', isDark)
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', isDark ? '#000000' : '#ffffff'))
   window.localStorage.setItem(THEME_STORAGE_KEY, theme)
 }
 

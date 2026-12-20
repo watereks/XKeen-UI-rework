@@ -1,5 +1,5 @@
 export const LOCAL_ROUTER_ID = 'local'
-export const DEFAULT_ROUTER_PORT = 1000
+export const DEFAULT_ROUTER_PORT = 1010
 export const ONLINE_PING_INTERVAL_MS = 30_000
 export const REMOTE_FETCH_TIMEOUT_MS = 12_000
 

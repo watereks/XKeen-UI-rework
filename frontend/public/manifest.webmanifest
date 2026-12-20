@@ -1,11 +1,11 @@
 {
-  "name": "XKeen UI",
+  "name": "XKeen UI Rework",
   "short_name": "XKeen UI",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/icon-192.png",

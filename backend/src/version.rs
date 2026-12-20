@@ -11,6 +11,13 @@ use tokio::time::timeout;
 const GITHUB_RELEASE: &str = "https://github.com";
 const FAILURE_COOLDOWN: Duration = Duration::from_secs(300);
 
+/// Core the stored outdated flag and latest tag were fetched for.
+static CHECKED_CORE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+fn checked_core_is(core: &str) -> bool {
+    CHECKED_CORE.read().unwrap().as_deref() == Some(core)
+}
+
 pub async fn get_local_core_version(core: &str) -> Option<String> {
     let arg = if core == "mihomo" { "-v" } else { "version" };
     let mut cmd = Command::new(format!("/opt/sbin/{}", core));
@@ -51,19 +58,22 @@ pub async fn version_handler(State(state): State<AppState>) -> impl IntoResponse
         }
     };
 
-    let (ui, core_outdated) = (
-        *state.update_checker.ui_outdated.read().unwrap(),
-        *state.update_checker.core_outdated.read().unwrap(),
-    );
+    let ui = *state.update_checker.ui_outdated.read().unwrap();
 
     let current_core = state.core.read().unwrap().name.clone();
+    let core_checked = checked_core_is(&current_core);
+    let core_outdated = core_checked && *state.update_checker.core_outdated.read().unwrap();
 
     let (xray_version, mihomo_version) = tokio::join!(get_local_core_version("xray"), get_local_core_version("mihomo"));
 
     let mut res = serde_json::Map::new();
 
     let ui_tag = state.update_checker.ui_latest_tag.read().unwrap().clone();
-    let core_tag = state.update_checker.core_latest_tag.read().unwrap().clone();
+    let core_tag = if core_checked {
+        state.update_checker.core_latest_tag.read().unwrap().clone()
+    } else {
+        None
+    };
 
     let updater_settings = state.settings.read().unwrap().updater.clone();
 
@@ -74,7 +84,7 @@ pub async fn version_handler(State(state): State<AppState>) -> impl IntoResponse
     {
         let link = get_repo(&updater_settings, "self").and_then(|r| make_link(&r, ui_tag.as_deref()));
         res.insert(
-            "xkeen-ui".into(),
+            "xkeen-ui-rework".into(),
             json!({
                 "version": VERSION.trim_start_matches('v'),
                 "outdated": ui,
@@ -118,6 +128,11 @@ pub async fn version_handler(State(state): State<AppState>) -> impl IntoResponse
 }
 
 async fn refresh_updates(state: &AppState) {
+    let current_core = state.core.read().unwrap().name.clone();
+    if !checked_core_is(&current_core) {
+        *state.update_checker.last_core_check.write().unwrap() = None;
+    }
+
     let (check_ui, check_core, updater_settings) = {
         let settings = state.settings.read().unwrap();
         let due =
@@ -159,7 +174,10 @@ async fn refresh_updates(state: &AppState) {
                 }
                 Err(reason) => {
                     *state.update_checker.last_ui_failure.write().unwrap() = Some(Instant::now());
-                    log("WARN", format!("Не удалось проверить обновления XKeen UI: {}", reason));
+                    log(
+                        "WARN",
+                        format!("Не удалось проверить обновления XKeen UI Rework: {}", reason),
+                    );
                 }
             }
         }
@@ -175,9 +193,11 @@ async fn refresh_updates(state: &AppState) {
             let current = local_version.as_deref().map(|v| v.trim_start_matches('v'));
             match updater::fetch_latest_version(&state.http_client, &repo, &core, proxies, current).await {
                 Ok((latest, tag)) => {
-                    if let Some(current) = current.filter(|v| !v.is_empty()) {
-                        *state.update_checker.core_outdated.write().unwrap() = compare_versions(&latest, current);
-                    }
+                    let outdated = current
+                        .filter(|v| !v.is_empty())
+                        .is_some_and(|current| compare_versions(&latest, current));
+                    *state.update_checker.core_outdated.write().unwrap() = outdated;
+                    *CHECKED_CORE.write().unwrap() = Some(core.clone());
                     *state.update_checker.core_latest_tag.write().unwrap() = Some(tag);
                     *state.update_checker.last_core_check.write().unwrap() = Some(Instant::now());
                 }

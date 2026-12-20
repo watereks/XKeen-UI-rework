@@ -8,7 +8,12 @@ interface AuroraTextProps {
 }
 
 export const AuroraText = memo(
-  ({ children, className = '', colors = ['#FF0080', '#7928CA', '#0070F3', '#38bdf8'], speed = 1 }: AuroraTextProps) => {
+  ({
+    children,
+    className = '',
+    colors = ['var(--foreground)', 'var(--muted-foreground)', 'var(--ring)', 'var(--foreground)'],
+    speed = 1,
+  }: AuroraTextProps) => {
     const text = typeof children === 'string' || typeof children === 'number' ? String(children) : ''
     const gradientStyle = {
       backgroundImage: `linear-gradient(135deg, ${colors.join(', ')}, ${colors[0]})`,

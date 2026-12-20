@@ -30,7 +30,10 @@ mod xray_subscription_transaction;
 mod xray_subscriptions;
 use crate::logger::{log, ts};
 use crate::types::*;
-use axum::http::StatusCode;
+use axum::extract::Request;
+use axum::http::{StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::{Router, middleware};
 
@@ -39,13 +42,13 @@ use clap::{FromArgMatches, Parser, Subcommand};
 use colored::Colorize;
 use std::fs::OpenOptions;
 use std::io::{self, Write};
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::exit;
 use std::sync::{Arc, RwLock};
 use tokio::sync::broadcast;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 
 const STYLES: Styles = Styles::styled()
     .header(AnsiColor::Yellow.on_default().bold())
@@ -54,12 +57,12 @@ const STYLES: Styles = Styles::styled()
     .placeholder(AnsiColor::Cyan.on_default());
 
 #[derive(Parser)]
-#[command(name = "xkeen-ui", before_help = "", about = "Веб-панель управления сервисом XKeen", disable_version_flag = true, disable_help_subcommand = true, styles = STYLES)]
+#[command(name = "xkeen-ui-rework", before_help = "", about = "Веб-панель управления сервисом XKeen", disable_version_flag = true, disable_help_subcommand = true, styles = STYLES)]
 struct Cli {
     #[arg(
         short = 'p',
         long = "port",
-        default_value = "1000",
+        default_value = "1010",
         help = "Запуск сервиса с указанием порта"
     )]
     port: String,
@@ -92,8 +95,8 @@ enum Command {
 const XKEEN_UI_INIT_CONTENT: &str = r#"#!/bin/sh
 
 ENABLED=yes
-PROCS=xkeen-ui
-ARGS="-p 1000"
+PROCS=xkeen-ui-rework
+ARGS="-p 1010"
 PREARGS=""
 DESC="$PROCS"
 PATH=/opt/sbin:/opt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -101,7 +104,7 @@ PATH=/opt/sbin:/opt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:
 . /opt/etc/init.d/rc.func
 "#;
 
-const XKEEN_UI_LOG_C: &[u8] = b"/opt/var/log/xkeen-ui.log\0";
+const XKEEN_UI_LOG_C: &[u8] = b"/opt/var/log/xkeen-ui-rework.log\0";
 
 fn create_init() -> std::io::Result<()> {
     if let Some(dir) = Path::new(S99XKEEN_UI).parent() {
@@ -264,7 +267,7 @@ async fn main() {
             .and_then(|json| json.get("xkeen")?.get("rci_token")?.as_str().map(String::from));
 
         let mut router_req = reqwest::blocking::Client::builder()
-            .user_agent("XKeen-UI")
+            .user_agent("XKeen-UI-Rework")
             .build()
             .unwrap()
             .get("http://127.0.0.1:79/rci/show/version");
@@ -283,7 +286,7 @@ async fn main() {
             .unwrap_or("");
         let os = router_info.as_ref().and_then(|i| i["title"].as_str()).unwrap_or("");
 
-        println!("  {}", format!("XKeen UI {}", VERSION).cyan().bold());
+        println!("  {}", format!("XKeen UI Rework {}", VERSION).cyan().bold());
         println!("  {} {}", "Target:".cyan().bold(), env!("BUILD_TARGET"));
         if !device.is_empty() {
             println!("  {} {}", "Device:".cyan().bold(), device);
@@ -312,7 +315,7 @@ async fn main() {
                 let err = std::process::Command::new("sh")
                     .args([
                         "-c",
-                        "curl -L https://raw.githubusercontent.com/zxc-rv/XKeen-UI/main/setup.sh | sh",
+                        "curl -L https://raw.githubusercontent.com/watereks/XKeen-UI-rework/main/setup.sh | sh",
                     ])
                     .exec();
                 eprintln!(" {} {}", " Ошибка запуска setup:".red().bold(), err);
@@ -323,7 +326,7 @@ async fn main() {
                     eprintln!(
                         "\n{} отсутствует init скрипт\n Создайте скрипт командой: {}\n",
                         " Ошибка:".red().bold(),
-                        "xkeen-ui create-init".green().bold()
+                        "xkeen-ui-rework create-init".green().bold()
                     );
                     exit(1);
                 }
@@ -372,12 +375,12 @@ async fn main() {
                     eprintln!(
                         "\n{} отсутствует init скрипт\n Создайте скрипт командой: {}\n",
                         " Ошибка:".red().bold(),
-                        "xkeen-ui create-init".green().bold()
+                        "xkeen-ui-rework create-init".green().bold()
                     );
                     exit(1);
                 }
                 let current_pid = std::process::id() as i32;
-                if controller::get_pid("xkeen-ui")
+                if controller::get_pid("xkeen-ui-rework")
                     .into_iter()
                     .any(|pid| pid != current_pid)
                 {
@@ -391,7 +394,7 @@ async fn main() {
     }
 
     setup_process_logging();
-    println!("XKeen UI {} ({})", VERSION, get_arch());
+    println!("XKeen UI Rework {} ({})", VERSION, get_arch());
 
     refresh_xray_log_paths();
     let error_log = error_log_path();
@@ -442,14 +445,14 @@ async fn main() {
         settings: Arc::new(RwLock::new(load_settings())),
         init_file: Arc::new(RwLock::new(init_file)),
         http_client: reqwest::Client::builder()
-            .user_agent("XKeen-UI")
+            .user_agent("XKeen-UI-Rework")
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(120))
             .dns_resolver(Arc::new(resolver::HostResolver { session: None }))
             .build()
             .unwrap(),
         update_client: reqwest::Client::builder()
-            .user_agent("XKeen-UI")
+            .user_agent("XKeen-UI-Rework")
             .connect_timeout(std::time::Duration::from_secs(10))
             .dns_resolver(Arc::new(resolver::HostResolver {
                 session: Some(update_session.clone()),
@@ -585,7 +588,17 @@ async fn main() {
         .merge(secure_api)
         .merge(insecure_api)
         .fallback(frontend_embedder::serve)
-        .layer(CorsLayer::permissive())
+        .layer(
+            CorsLayer::new()
+                .allow_origin(AllowOrigin::predicate(|origin, parts| {
+                    let host = parts.headers.get(header::HOST).and_then(|v| v.to_str().ok());
+                    origin.to_str().is_ok_and(|o| origin_allowed(o, host))
+                }))
+                .allow_methods(Any)
+                .allow_headers(Any)
+                .expose_headers(Any),
+        )
+        .layer(middleware::from_fn(origin_guard))
         .with_state(state);
     let addr: SocketAddr = format!("0.0.0.0:{}", cli.port)
         .parse()
@@ -628,26 +641,93 @@ fn detect_core(init_file: Option<&str>) -> CoreInfo {
     }
 }
 
+fn origin_hostname(authority: &str) -> Option<&str> {
+    if let Some(rest) = authority.strip_prefix('[') {
+        return rest.split_once(']').map(|(host, _)| host);
+    }
+    authority.split(':').next().filter(|h| !h.is_empty())
+}
+
+fn is_private_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => v4.is_private() || v4.is_loopback() || v4.is_link_local(),
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => is_private_ip(IpAddr::V4(v4)),
+            None => {
+                let first = v6.segments()[0];
+                v6.is_loopback() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
+            }
+        },
+    }
+}
+
+/// Decides whether a browser Origin may use the API: LAN/loopback hosts, local names, or the Host itself.
+fn origin_allowed(origin: &str, request_host: Option<&str>) -> bool {
+    let Some((_, authority)) = origin.split_once("://") else {
+        return false;
+    };
+    let Some(host) = origin_hostname(authority) else {
+        return false;
+    };
+    let host = host.to_ascii_lowercase();
+    if request_host
+        .and_then(origin_hostname)
+        .is_some_and(|h| h.eq_ignore_ascii_case(&host))
+    {
+        return true;
+    }
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        return is_private_ip(ip);
+    }
+    host == "localhost" || !host.contains('.') || [".local", ".lan", ".home"].into_iter().any(|s| host.ends_with(s))
+}
+
+async fn origin_guard(req: Request, next: Next) -> Response {
+    let host = req.headers().get(header::HOST).and_then(|v| v.to_str().ok());
+    // Set by the browser itself; covers reverse proxies that rewrite Host.
+    let same_origin = req.headers().get("sec-fetch-site").is_some_and(|v| v == "same-origin");
+    if !same_origin && let Some(origin) = req.headers().get(header::ORIGIN) {
+        let allowed = origin.to_str().is_ok_and(|o| origin_allowed(o, host));
+        if !allowed {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+    }
+    next.run(req).await
+}
+
+pub(crate) fn quarantine_corrupt_settings(path: &str) {
+    let aside = format!("{path}.corrupt");
+    match std::fs::copy(path, &aside) {
+        Ok(_) => log(
+            "ERROR",
+            format!("Конфиг {} повреждён, копия сохранена в {}", path, aside),
+        ),
+        Err(e) => log(
+            "ERROR",
+            format!("Конфиг {} повреждён, не удалось сохранить копию {}: {}", path, aside, e),
+        ),
+    }
+}
+
 fn load_settings() -> AppSettings {
     let (content, path) = match std::fs::read_to_string(APP_CONFIG) {
         Ok(c) => (c, APP_CONFIG),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            if let Ok(c) = std::fs::read_to_string(APP_CONFIG_LEGACY) {
-                if let Err(e) = std::fs::create_dir_all(XKEEN_CONF_DIR) {
-                    log("WARN", format!("Не удалось создать {}: {}", XKEEN_CONF_DIR, e));
-                }
-                if std::fs::rename(APP_CONFIG_LEGACY, APP_CONFIG).is_ok() {
-                    log(
-                        "INFO",
-                        format!("Успешная миграция конфига: {} -> {}", APP_CONFIG_LEGACY, APP_CONFIG),
-                    );
-                } else {
-                    log("WARN", "Не удалось выполнить миграцию конфига".into());
-                }
-                (c, APP_CONFIG_LEGACY)
-            } else {
+            let Some((c, from)) = [APP_CONFIG_PREVIOUS, APP_CONFIG_LEGACY]
+                .into_iter()
+                .find_map(|p| std::fs::read_to_string(p).ok().map(|c| (c, p)))
+            else {
                 return AppSettings::default();
+            };
+            if let Err(e) = std::fs::create_dir_all(XKEEN_CONF_DIR) {
+                log("WARN", format!("Не удалось создать {}: {}", XKEEN_CONF_DIR, e));
             }
+            if std::fs::rename(from, APP_CONFIG).is_ok() {
+                log("INFO", format!("Успешная миграция конфига: {} -> {}", from, APP_CONFIG));
+            } else {
+                log("WARN", "Не удалось выполнить миграцию конфига".into());
+            }
+            (c, from)
         }
         Err(e) => {
             log("ERROR", format!("Ошибка чтения {}: {}", APP_CONFIG, e));
@@ -662,7 +742,63 @@ fn load_settings() -> AppSettings {
         }
         Err(e) => {
             log("ERROR", format!("Ошибка парсинга {}: {}", path, e));
+            quarantine_corrupt_settings(path);
             AppSettings::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod origin_tests {
+    use super::origin_allowed;
+
+    #[test]
+    fn allows_lan_loopback_and_local_origins() {
+        for origin in [
+            "http://192.168.1.1:1000",
+            "http://10.0.0.2",
+            "http://172.16.5.4:80",
+            "http://127.0.0.1:1000",
+            "http://169.254.1.1",
+            "http://[::1]:1000",
+            "http://[fd12:3456::1]",
+            "http://[fe80::1]",
+            "http://[::ffff:192.168.1.5]",
+            "http://localhost:1000",
+            "http://keenetic",
+            "http://router.lan",
+            "http://nas.home",
+            "http://box.local",
+        ] {
+            assert!(origin_allowed(origin, None), "{origin}");
+        }
+    }
+
+    #[test]
+    fn denies_public_and_malformed_origins() {
+        for origin in [
+            "https://example.com",
+            "http://8.8.8.8",
+            "http://[2001:4860::8888]",
+            "http://localhost.evil.com",
+            "https://evil.org:443",
+            "null",
+            "http://",
+        ] {
+            assert!(!origin_allowed(origin, None), "{origin}");
+        }
+    }
+
+    #[test]
+    fn allows_origin_matching_request_host() {
+        assert!(origin_allowed(
+            "https://router.example.com",
+            Some("router.example.com:8443")
+        ));
+        assert!(origin_allowed(
+            "http://[2001:4860::8888]",
+            Some("[2001:4860::8888]:1000")
+        ));
+        assert!(!origin_allowed("https://router.example.com", Some("other.example.com")));
     }
 }

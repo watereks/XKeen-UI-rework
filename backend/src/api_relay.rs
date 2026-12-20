@@ -104,7 +104,7 @@ pub async fn proxy_http(State(state): State<AppState>, matched_path: MatchedPath
             let url = build_url("http", "127.0.0.1", "80", &path, parts.uri.query());
             let client = match reqwest::Client::builder()
                 .unix_socket(socket_path)
-                .user_agent("XKeen-UI")
+                .user_agent("XKeen-UI-Rework")
                 .timeout(Duration::from_secs(120))
                 .build()
             {
@@ -324,15 +324,23 @@ pub(crate) async fn resolve_clash_target(
         return Err("Unix сокет не найден на диске".into());
     }
 
-    if let Some(port) = port_override {
+    if let Some(raw) = port_override {
+        let port = parse_clash_port(&raw).ok_or_else(|| "Некорректный порт Clash".to_string())?;
         return Ok(ClashTarget::Tcp {
             host: "127.0.0.1".to_string(),
-            port,
+            port: port.to_string(),
             secret: secret_override,
         });
     }
 
     Err("Фронт не передал данные для подключения".into())
+}
+
+const RCI_PORT: u16 = 79;
+
+fn parse_clash_port(raw: &str) -> Option<u16> {
+    let port: u16 = raw.trim().parse().ok()?;
+    (port != 0 && port != RCI_PORT).then_some(port)
 }
 
 fn sanitize_unix_name(raw: &str) -> Option<String> {
@@ -350,4 +358,23 @@ pub(crate) fn build_url(scheme: &str, host: &str, port: &str, path: &str, query:
         url.push_str(q);
     }
     url
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_clash_port;
+
+    #[test]
+    fn accepts_numeric_ports_in_range() {
+        assert_eq!(parse_clash_port("9090"), Some(9090));
+        assert_eq!(parse_clash_port(" 1 "), Some(1));
+        assert_eq!(parse_clash_port("65535"), Some(65535));
+    }
+
+    #[test]
+    fn rejects_non_numeric_out_of_range_and_rci_ports() {
+        for raw in ["", "0", "79", "65536", "-1", "9090/../x", "90 90", "http:80"] {
+            assert_eq!(parse_clash_port(raw), None, "{raw}");
+        }
+    }
 }

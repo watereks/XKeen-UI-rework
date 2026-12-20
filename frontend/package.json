@@ -1,5 +1,5 @@
 {
-  "name": "xkeen-ui",
+  "name": "xkeen-ui-rework",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -22,7 +22,7 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@lezer/highlight": "^1.2.5",
     "@radix-ui/react-tabs": "^1.2.1",
@@ -74,6 +74,27 @@
     "vite-plugin-compression2": "^2.5.4"
   },
   "overrides": {
-    "@lezer/common": "1.5.5"
+    "@lezer/common": "1.5.5",
+    "typescript-eslint": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "@typescript-eslint/eslint-plugin": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "@typescript-eslint/parser": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "@typescript-eslint/project-service": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "@typescript-eslint/type-utils": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "ts-api-utils": {
+      "typescript": "npm:@typescript/typescript6@^6.0.2"
+    }
   }
 }

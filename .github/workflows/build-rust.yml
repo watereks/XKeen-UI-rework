@@ -6,6 +6,11 @@ on:
         description: "Release version (e.g. v1.0.0)"
         required: true
         type: string
+      prerelease:
+        description: "Mark the release as prerelease"
+        required: false
+        default: false
+        type: boolean
 jobs:
   frontend:
     runs-on: ubuntu-latest
@@ -14,14 +19,67 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Build frontend
         working-directory: frontend
-        run: bun install && bun run build
+        run: bun install --frozen-lockfile && bun run build
+      - name: Lint frontend
+        working-directory: frontend
+        run: bun run lint
+      - name: Test frontend
+        working-directory: frontend
+        run: node --test tests/*.mjs
+      - name: Check installer syntax
+        run: sh -n setup.sh
       - uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: frontend/dist
 
-  build:
+  test-backend:
     needs: frontend
+    # ARM64 runner: the subscription modules are compiled only for ARM and MIPS.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download frontend dist
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install nightly --profile minimal -c rustfmt -c clippy
+          rustup default nightly
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+          key: test
+
+      - name: Install Xray for config validation tests
+        run: |
+          cd "$RUNNER_TEMP"
+          url=https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-arm64-v8a.zip
+          curl -fsSLO "$url"
+          curl -fsSLO "$url.dgst"
+          echo "$(awk '/256/ {print $NF}' Xray-linux-arm64-v8a.zip.dgst)  Xray-linux-arm64-v8a.zip" | sha256sum -c
+          unzip -q Xray-linux-arm64-v8a.zip xray -d xray-bin
+          echo "$RUNNER_TEMP/xray-bin" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        working-directory: backend
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: backend
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        working-directory: backend
+        run: cargo test
+
+  build:
+    needs: [frontend, test-backend]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -116,12 +174,12 @@ jobs:
           RUSTFLAGS: ${{ matrix.rustflags }}
         run: |
           cross +${{ matrix.toolchain }} build --release --target ${{ matrix.target }}
-          cp target/${{ matrix.target }}/release/xkeen-ui ../xkeen-ui-${{ matrix.name }}
+          cp target/${{ matrix.target }}/release/xkeen-ui-rework ../xkeen-ui-rework-${{ matrix.name }}
 
       - uses: actions/upload-artifact@v7
         with:
-          name: xkeen-ui-${{ matrix.name }}
-          path: xkeen-ui-${{ matrix.name }}
+          name: xkeen-ui-rework-${{ matrix.name }}
+          path: xkeen-ui-rework-${{ matrix.name }}
 
   release:
     runs-on: ubuntu-latest
@@ -138,5 +196,5 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.version }}
-          prerelease: true
-          files: artifacts/xkeen-ui-*/*
+          prerelease: ${{ inputs.prerelease }}
+          files: artifacts/xkeen-ui-rework-*/*

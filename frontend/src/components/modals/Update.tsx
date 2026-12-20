@@ -16,7 +16,16 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace'
-import { IconAlertCircle, IconCancel, IconCircleCheck, IconDownload, IconLogs, IconPlaylistX, IconRefresh, IconWorldShare } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconCancel,
+  IconCircleCheck,
+  IconDownload,
+  IconLogs,
+  IconPlaylistX,
+  IconRefresh,
+  IconWorldShare,
+} from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -34,13 +43,13 @@ const FETCH_TIMEOUT_MS = 5000
 const CORE_REPOS = {
   xray: 'XTLS/Xray-core',
   mihomo: 'MetaCubeX/mihomo',
-  self: 'zxc-rv/XKeen-UI',
+  self: 'watereks/XKeen-UI-rework',
 } as const
 
 const LEVEL_CLASSES: Record<string, string> = {
   info: 'text-foreground/80',
-  warn: 'text-amber-400',
-  error: 'text-red-400',
+  warn: 'text-amber-600 dark:text-amber-400',
+  error: 'text-red-600 dark:text-red-400',
 }
 
 const STAGE_LABELS: Record<string, string> = {
@@ -61,7 +70,7 @@ const mdClass = `
   [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-[10px] [&_code]:font-mono [&_code]:wrap-anywhere
   [&_pre]:bg-muted [&_pre]:p-2 [&_pre]:rounded [&_pre]:mb-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:max-w-full
   [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:break-normal
-  [&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:wrap-anywhere
+  [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2 [&_a]:wrap-anywhere
   [&_strong]:text-foreground [&_strong]:font-semibold
   [&_hr]:border-ring/20 [&_hr]:my-2
   [&_blockquote]:border-l-2 [&_blockquote]:border-ring/40 [&_blockquote]:pl-3 [&_blockquote]:italic
@@ -186,7 +195,7 @@ function UpdateProcessModal({ open, core, coreLabel, version, assets, backupCore
           const { core, coreLabel, version, onInstalled, showToast } = propsRef.current
           if (ev.success) {
             if (core === 'self') {
-              showToast(`Установлен XKeen UI ${version} — перезапуск интерфейса`)
+              showToast(`Установлен XKeen UI Rework ${version} — перезапуск интерфейса`)
               setTimeout(() => window.location.reload(), 1000)
             } else {
               showToast(`Установлен ${coreLabel} ${version}`)
@@ -282,7 +291,13 @@ function UpdateProcessModal({ open, core, coreLabel, version, assets, backupCore
   const renderLogLine = ({ id, line }: Extract<Entry, { kind: 'log' }>) => (
     <div key={`l${id}`} className="flex gap-2 wrap-anywhere">
       {line.ts && <span className="text-muted-foreground/50 shrink-0">{line.ts}</span>}
-      <span className={line.message.startsWith('✓') ? 'font-medium text-green-400' : (LEVEL_CLASSES[line.level] ?? LEVEL_CLASSES.info)}>
+      <span
+        className={
+          line.message.startsWith('✓')
+            ? 'font-medium text-green-600 dark:text-green-400'
+            : (LEVEL_CLASSES[line.level] ?? LEVEL_CLASSES.info)
+        }
+      >
         {line.message}
       </span>
     </div>
@@ -416,7 +431,7 @@ export function UpdateModal({ onInstalled }: { onInstalled: () => void }) {
   const [step, setStep] = useState<'select' | 'process'>('select')
   const [pending, setPending] = useState<{ version: string; assets: string[] } | null>(null)
 
-  const coreLabel = updateModalCore === 'self' ? 'XKeen UI' : capitalize(updateModalCore)
+  const coreLabel = updateModalCore === 'self' ? 'XKeen UI Rework' : capitalize(updateModalCore)
   const repo =
     updateModalCore === 'self'
       ? CORE_REPOS.self
@@ -551,7 +566,9 @@ export function UpdateModal({ onInstalled }: { onInstalled: () => void }) {
                           variant="outline"
                           className={cn(
                             'h-5 rounded-full border-none px-2 text-xs font-medium',
-                            source === 'github' ? 'bg-green-500/10 text-green-400' : 'bg-orange-500/10 text-orange-400'
+                            source === 'github'
+                              ? 'bg-green-500/10 text-green-600 dark:text-green-400'
+                              : 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
                           )}
                         >
                           {source === 'github' ? 'GitHub' : 'jsDelivr'}
@@ -600,9 +617,7 @@ export function UpdateModal({ onInstalled }: { onInstalled: () => void }) {
                         value={release.version}
                         className={cn(
                           'rounded-lg border transition-all',
-                          checked
-                            ? 'border-[#60a5fa] bg-linear-to-b from-blue-500/25 to-blue-500/15'
-                            : 'border-ring/40 bg-[linear-gradient(135deg,rgba(59,130,246,0.05)_0%,transparent_50%)] hover:border-[#60a5fa] hover:bg-linear-to-b hover:from-blue-500/15 hover:to-blue-500/5'
+                          checked ? 'border-primary bg-accent' : 'border-ring/40 hover:border-primary hover:bg-accent/50'
                         )}
                       >
                         <AccordionTrigger
@@ -614,7 +629,10 @@ export function UpdateModal({ onInstalled }: { onInstalled: () => void }) {
                               <div className="flex items-center gap-2">
                                 <span className="truncate text-sm font-medium">{release.name || release.version}</span>
                                 {release.is_prerelease && (
-                                  <Badge variant="outline" className="rounded-sm border-none bg-amber-500/10 px-2 text-xs text-amber-400">
+                                  <Badge
+                                    variant="outline"
+                                    className="rounded-sm border-none bg-amber-500/10 px-2 text-xs text-amber-600 dark:text-amber-400"
+                                  >
                                     Pre-Release
                                   </Badge>
                                 )}
@@ -658,9 +676,7 @@ export function UpdateModal({ onInstalled }: { onInstalled: () => void }) {
                         htmlFor={release.version}
                         className={cn(
                           'flex cursor-pointer items-start justify-between gap-3 rounded-lg border px-3 py-2.5 transition-all',
-                          checked
-                            ? 'border-[#60a5fa] bg-linear-to-b from-blue-500/25 to-blue-500/15'
-                            : 'border-ring/40 bg-[linear-gradient(135deg,rgba(59,130,246,0.05)_0%,transparent_50%)] from-blue-500/15 to-blue-500/5 hover:border-[#60a5fa] hover:bg-linear-to-b'
+                          checked ? 'border-primary bg-accent' : 'border-ring/40 hover:border-primary hover:bg-accent/50'
                         )}
                       >
                         <span className="truncate text-sm font-medium">{release.name || release.version}</span>
