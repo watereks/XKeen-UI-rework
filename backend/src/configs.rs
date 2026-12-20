@@ -840,10 +840,10 @@ mod tests {
     // Одинаковые basename из разных каталогов получают разные адреса, пока оба слушателя живы.
     #[tokio::test]
     async fn same_basename_gets_distinct_abstract_names() {
-        let (listener_a, name_a) = bind_config_socket("/dir-a/config.json").await.unwrap();
-        let (listener_b, name_b) = bind_config_socket("/dir-b/config.json").await.unwrap();
-        assert_eq!(name_a, "config.json");
-        assert_eq!(name_b, "config.json-2");
+        let (listener_a, name_a) = bind_config_socket("/dir-a/distinct-names.json").await.unwrap();
+        let (listener_b, name_b) = bind_config_socket("/dir-b/distinct-names.json").await.unwrap();
+        assert_eq!(name_a, "distinct-names.json");
+        assert_eq!(name_b, "distinct-names.json-2");
         drop((listener_a, listener_b));
     }
 
