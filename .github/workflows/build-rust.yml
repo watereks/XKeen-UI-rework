@@ -48,7 +48,7 @@ jobs:
 
       - name: Install Rust
         run: |
-          rustup toolchain install nightly --profile minimal -c rustfmt -c clippy
+          rustup toolchain install nightly --profile minimal -c rustfmt -c clippy -c rust-src
           rustup default nightly
 
       - uses: swatinem/rust-cache@v2
